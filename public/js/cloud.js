@@ -227,42 +227,100 @@
     el.textContent = text || '';
     el.className = 'text-xs min-h-[1rem] ' + (kind === 'error' ? 'text-red-300' : kind === 'success' ? 'text-emerald-300' : 'text-[#a79c90]');
   }
-  let authMode = 'signin';
+  // Sign-in modes: 'email' (send code/link), 'code' (enter emailed code), 'pin' (email + 6-digit PIN)
+  let authMode = 'email';
+  let pendingEmail = '';
   window.setAuthMode = function (mode) {
     authMode = mode;
-    document.getElementById('authTitle').textContent = mode === 'signup' ? 'Create your vault' : mode === 'reset' ? 'Reset password' : 'Sign in to your vault';
-    document.getElementById('authPasswordWrap').classList.toggle('hidden', mode === 'reset');
-    document.getElementById('authSubmitBtn').textContent = mode === 'signup' ? 'Create Account' : mode === 'reset' ? 'Email Reset Link' : 'Sign In';
-    document.getElementById('authToggleSignup').classList.toggle('hidden', mode !== 'signin');
-    document.getElementById('authToggleSignin').classList.toggle('hidden', mode === 'signin');
-    document.getElementById('authForgot').classList.toggle('hidden', mode !== 'signin');
-    document.getElementById('authPassword').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
-    authMsg('');
+    const $ = id => document.getElementById(id);
+    $('authTitle').textContent = mode === 'pin' ? 'Sign in with your PIN' : mode === 'code' ? 'Enter your sign-in code' : 'Sign in to your vault';
+    $('authEmail').readOnly = mode === 'code';
+    $('authPinWrap').classList.toggle('hidden', mode !== 'pin');
+    $('authPin').required = mode === 'pin';
+    $('authCodeWrap').classList.toggle('hidden', mode !== 'code');
+    $('authCode').required = mode === 'code';
+    $('authSubmitBtn').textContent = mode === 'pin' ? 'Sign In' : mode === 'code' ? 'Verify code' : 'Email me a sign-in code';
+    $('authTogglePin').classList.toggle('hidden', mode === 'pin');
+    $('authToggleEmail').classList.toggle('hidden', mode !== 'pin');
+    $('authResend').classList.toggle('hidden', mode !== 'code');
+    if (mode !== 'code') authMsg('');
+    setTimeout(() => (mode === 'pin' ? $('authPin') : mode === 'code' ? $('authCode') : $('authEmail')).focus(), 50);
   };
 
   window.submitAuth = async function (e) {
     e.preventDefault();
     const email = document.getElementById('authEmail').value.trim();
-    const password = document.getElementById('authPassword').value;
     const btn = document.getElementById('authSubmitBtn');
     btn.disabled = true;
     authMsg('Working…');
     try {
-      const redirectTo = window.location.origin + window.location.pathname;
-      if (authMode === 'signup') {
-        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
-        if (error) throw error;
-        if (!data.session) authMsg('Check your email to confirm your account, then come back and sign in.', 'success');
-      } else if (authMode === 'reset') {
-        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
-        if (error) throw error;
-        authMsg('If that email has an account, a reset link is on its way.', 'success');
+      if (authMode === 'pin') {
+        const pin = document.getElementById('authPin').value.trim();
+        const { error } = await sb.auth.signInWithPassword({ email, password: pin });
+        if (error) throw new Error(/invalid/i.test(error.message) ? 'Wrong email or PIN. If you have not set a PIN yet, use an email code first.' : error.message);
+      } else if (authMode === 'code') {
+        const token = document.getElementById('authCode').value.replace(/\s+/g, '');
+        const { error } = await sb.auth.verifyOtp({ email: pendingEmail || email, token, type: 'email' });
+        if (error) throw new Error(/expired|invalid/i.test(error.message) ? 'That code is wrong or expired. Request a new one.' : error.message);
       } else {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        const { error } = await sb.auth.signInWithOtp({
+          email,
+          options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + window.location.pathname },
+        });
+        if (error) {
+          if (/signups? not allowed|not found|otp_disabled/i.test(error.message)) throw new Error('No vault account uses that email.');
+          throw error;
+        }
+        pendingEmail = email;
+        window.setAuthMode('code');
+        authMsg(`We emailed ${email}. Enter the code or tap the link in that email.`, 'success');
       }
     } catch (err) {
       authMsg(err.message || 'Something went wrong.', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // ---------- PIN (stored as the Supabase account password) ----------
+  window.openPinModal = function () {
+    ['pinNew', 'pinConfirm', 'pinNonce'].forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('pinNonceWrap').classList.add('hidden');
+    document.getElementById('pinMessage').textContent = '';
+    openModal('pinModal');
+    setTimeout(() => document.getElementById('pinNew').focus(), 50);
+  };
+
+  window.savePin = async function (e) {
+    e.preventDefault();
+    const pin = document.getElementById('pinNew').value.trim();
+    const confirm = document.getElementById('pinConfirm').value.trim();
+    const nonce = document.getElementById('pinNonce').value.trim();
+    const msg = document.getElementById('pinMessage');
+    const btn = document.getElementById('pinSaveBtn');
+    msg.className = 'text-xs min-h-[1rem] text-red-300';
+    if (!/^\d{6}$/.test(pin)) { msg.textContent = 'The PIN must be exactly 6 digits.'; return; }
+    if (pin !== confirm) { msg.textContent = 'The two PINs do not match.'; return; }
+    if (/^(\d)\1{5}$/.test(pin) || pin === '123456' || pin === '654321') { msg.textContent = 'Pick something less guessable than that.'; return; }
+    btn.disabled = true;
+    try {
+      const { error } = await sb.auth.updateUser(nonce ? { password: pin, nonce } : { password: pin });
+      if (error) {
+        // Projects with "secure password change" need a fresh emailed confirmation code first.
+        if (/reauthenticat|nonce/i.test(error.message) && !nonce) {
+          const { error: reErr } = await sb.auth.reauthenticate();
+          if (reErr) throw reErr;
+          document.getElementById('pinNonceWrap').classList.remove('hidden');
+          msg.className = 'text-xs min-h-[1rem] text-emerald-300';
+          msg.textContent = 'For security we emailed you a confirmation code. Enter it above and tap Save PIN again.';
+          return;
+        }
+        throw error;
+      }
+      closeModal('pinModal');
+      showToast('PIN saved. Use it with your email to sign in on a new device.', 'success');
+    } catch (err) {
+      msg.textContent = err.message || 'Could not save the PIN.';
     } finally {
       btn.disabled = false;
     }
@@ -366,23 +424,17 @@
     currentUser = null;
     lastSynced = { humidors: new Map(), cigars: new Map(), smokeSessions: new Map() };
     state = { activeHumidorId: 'ALL', grailOnly: false, humidors: [], cigars: [], smokeSessions: [] };
-    window.setAuthMode('signin');
+    window.setAuthMode('email');
     showAuth(true);
   }
 
   window.initCloud = async function () {
     sb.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        const pw = prompt('Enter a new password for your vault (at least 8 characters):');
-        if (pw && pw.length >= 8) {
-          sb.auth.updateUser({ password: pw }).then(({ error }) => showToast(error ? error.message : 'Password updated', error ? 'error' : 'success'));
-        }
-      }
       if (session?.user) setTimeout(() => onSignedIn(session.user), 0);
       else if (event === 'SIGNED_OUT') onSignedOut();
     });
     const { data } = await sb.auth.getSession();
     if (data.session?.user) onSignedIn(data.session.user);
-    else { window.setAuthMode('signin'); showAuth(true); }
+    else { window.setAuthMode('email'); showAuth(true); }
   };
 })();

@@ -7,6 +7,6 @@ Personal cigar ledger, smoke map and Govee humidor telemetry.
 - `netlify/functions/govee.mts` – Govee OpenAPI proxy (needs `GOVEE_API_KEY`)
 - `supabase/schema.sql` – tables `hv_humidors`, `hv_cigars`, `hv_smoke_sessions`, row level security, and the `cigar-photos` bucket (already applied to the Verde project)
 
-Netlify environment variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GOVEE_API_KEY`. Gemini and OpenAI credentials are injected by Netlify AI Gateway; set your own `GEMINI_API_KEY` / `OPENAI_API_KEY` to bypass it. Optional `GEMINI_MODEL` / `OPENAI_MODEL` pick specific models.
+Netlify environment variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GOVEE_API_KEY`, `ALLOWED_EMAILS` (comma-separated; only these accounts can use the AI and Govee functions). Gemini and OpenAI credentials are injected by Netlify AI Gateway; set your own `GEMINI_API_KEY` / `OPENAI_API_KEY` to bypass it. Optional `GEMINI_MODEL` / `OPENAI_MODEL` pick specific models.
 
 After editing classes in `public/index.html`, run `npm run build:css`.

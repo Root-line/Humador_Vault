@@ -168,23 +168,29 @@
           <p id="authTitle" class="text-xs text-[#9b9084] mt-1">Sign in to your vault</p>
         </div>
       </div>
-      <form onsubmit="submitAuth(event)" class="space-y-3.5">
+      <form id="authEmailForm" onsubmit="submitAuth(event)" class="space-y-3.5">
         <div>
           <label for="authEmail" class="block text-xs font-medium text-[#a79c90] mb-1">Email</label>
           <input id="authEmail" type="email" required autocomplete="email" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-base sm:text-sm focus:outline-none focus:border-gold" />
         </div>
-        <div id="authPasswordWrap">
-          <label for="authPassword" class="block text-xs font-medium text-[#a79c90] mb-1">Password</label>
-          <input id="authPassword" type="password" minlength="8" autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-base sm:text-sm focus:outline-none focus:border-gold" />
+        <div id="authPinWrap" class="hidden">
+          <label for="authPin" class="block text-xs font-medium text-[#a79c90] mb-1">Your 6-digit PIN</label>
+          <input id="authPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-base sm:text-sm tracking-[0.4em] font-mono focus:outline-none focus:border-gold" />
+        </div>
+        <div id="authCodeWrap" class="hidden">
+          <label for="authCode" class="block text-xs font-medium text-[#a79c90] mb-1">Code from the email</label>
+          <input id="authCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-base sm:text-sm tracking-[0.4em] font-mono focus:outline-none focus:border-gold" />
+          <p class="text-[11px] text-[#7c7267] mt-1">Or just tap the sign-in link in the email.</p>
         </div>
         <p id="authMessage" class="text-xs min-h-[1rem] text-[#a79c90]" role="status" aria-live="polite"></p>
-        <button id="authSubmitBtn" type="submit" class="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] hover:from-gold-light hover:to-gold text-[#14110e] font-semibold text-sm disabled:opacity-60">Sign In</button>
+        <button id="authSubmitBtn" type="submit" class="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] hover:from-gold-light hover:to-gold text-[#14110e] font-semibold text-sm disabled:opacity-60">Email me a sign-in code</button>
       </form>
       <div class="flex items-center justify-between text-xs">
-        <button id="authToggleSignup" type="button" onclick="setAuthMode('signup')" class="text-gold-light hover:underline">Create an account</button>
-        <button id="authToggleSignin" type="button" onclick="setAuthMode('signin')" class="hidden text-gold-light hover:underline">Back to sign in</button>
-        <button id="authForgot" type="button" onclick="setAuthMode('reset')" class="text-[#9b9084] hover:text-[#e7dfd5]">Forgot password?</button>
+        <button id="authTogglePin" type="button" onclick="setAuthMode('pin')" class="text-gold-light hover:underline">Sign in with my PIN</button>
+        <button id="authToggleEmail" type="button" onclick="setAuthMode('email')" class="hidden text-gold-light hover:underline">Email me a code instead</button>
+        <button id="authResend" type="button" onclick="setAuthMode('email')" class="hidden text-[#9b9084] hover:text-[#e7dfd5]">Use a different email</button>
       </div>
+      <p class="text-[11px] text-[#6f665c]">This device stays signed in until you sign out.</p>
     </div>
   </div>
 
@@ -241,6 +247,11 @@
         <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-medium text-[#e7dfd5] transition-colors" title="Export Inventory to CSV">
           <svg class="w-4 h-4 text-[#b8aea2]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
           <span class="hidden sm:inline">CSV</span>
+        </button>
+
+        <button onclick="openPinModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-medium text-[#e7dfd5] transition-colors" title="Set or change your 6-digit PIN" aria-label="Set or change your PIN">
+          <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/></svg>
+          <span class="hidden sm:inline">PIN</span>
         </button>
 
         <button onclick="signOutVault()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-medium text-[#e7dfd5] transition-colors" title="Sign out">
@@ -1158,6 +1169,33 @@
         </div>
       </form>
     </div>
+  </div>
+
+  <!-- ==================== MODAL: SET / CHANGE PIN ==================== -->
+  <div id="pinModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <form onsubmit="savePin(event)" class="w-full max-w-sm rounded-3xl bg-charcoal border border-loungeBorder p-6 shadow-2xl space-y-4">
+      <div>
+        <h3 class="font-serif text-lg font-bold text-[#faf6f0]">Set or change your PIN</h3>
+        <p class="text-xs text-[#9b9084] mt-1">Choose any 6 digits. You can then sign in on a new device with your email and this PIN instead of waiting for an email code.</p>
+      </div>
+      <div>
+        <label for="pinNew" class="block text-xs font-medium text-[#a79c90] mb-1">New PIN</label>
+        <input id="pinNew" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-base tracking-[0.4em] font-mono focus:outline-none focus:border-gold" />
+      </div>
+      <div>
+        <label for="pinConfirm" class="block text-xs font-medium text-[#a79c90] mb-1">Confirm PIN</label>
+        <input id="pinConfirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-base tracking-[0.4em] font-mono focus:outline-none focus:border-gold" />
+      </div>
+      <div id="pinNonceWrap" class="hidden">
+        <label for="pinNonce" class="block text-xs font-medium text-[#a79c90] mb-1">Confirmation code we just emailed you</label>
+        <input id="pinNonce" type="text" inputmode="numeric" autocomplete="one-time-code" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-base tracking-[0.4em] font-mono focus:outline-none focus:border-gold" />
+      </div>
+      <p id="pinMessage" class="text-xs min-h-[1rem] text-[#a79c90]" role="status" aria-live="polite"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal('pinModal')" class="px-4 py-2 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#b8aea2]">Cancel</button>
+        <button id="pinSaveBtn" type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] text-[#14110e] font-semibold text-sm disabled:opacity-60">Save PIN</button>
+      </div>
+    </form>
   </div>
 
   <!-- ==================== MODAL: FIRST RUN ==================== -->

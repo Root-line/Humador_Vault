@@ -19,5 +19,11 @@ export async function requireUser(req: Request): Promise<AuthResult> {
     return { response: Response.json({ error: "Your session expired. Please sign in again." }, { status: 401 }) }
   }
   const user = await res.json()
+  // Optional allowlist: comma-separated emails in ALLOWED_EMAILS. When set, only those
+  // accounts can spend the AI / Govee quota, even if someone else creates a Supabase login.
+  const allowed = (Netlify.env.get("ALLOWED_EMAILS") || "").split(",").map(e => e.trim().toLowerCase()).filter(Boolean)
+  if (allowed.length && !allowed.includes(String(user.email || "").toLowerCase())) {
+    return { response: Response.json({ error: "This account is not allowed to use Humidor Vault's AI or Govee features." }, { status: 403 }) }
+  }
   return { user }
 }
