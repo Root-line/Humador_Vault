@@ -655,7 +655,12 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <input id="aiQueryInput" type="text" placeholder="e.g., Padron 1964 Anniversary Exclusivo Maduro" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#f3efe9] placeholder-[#71685e] focus:outline-none focus:border-gold" />
+            <div class="sm:col-span-7 relative">
+              <input id="aiQueryInput" type="text" placeholder="Type or say a cigar, e.g. Padron 1964 Maduro" class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-base sm:text-sm text-[#f3efe9] placeholder-[#71685e] focus:outline-none focus:border-gold" />
+              <button type="button" id="aiMicBtn" onclick="toggleVoiceInput()" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-lg text-gold hover:bg-charcoalLight" title="Say the cigar name" aria-label="Say the cigar name">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
+              </button>
+            </div>
 
             <label class="sm:col-span-5 cursor-pointer flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-obsidian hover:bg-charcoalLight border border-dashed border-gold/40 text-xs font-medium text-[#e7dfd5] transition-colors">
               <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -678,6 +683,21 @@
             <span id="aiBtnText">AI Auto-Fill Specs &amp; Retail Price</span>
           </button>
           <button type="button" id="aiRetryOtherBtn" onclick="retryWithOtherAi()" class="hidden w-full py-2 rounded-xl bg-obsidian hover:bg-charcoalLight border border-loungeBorder text-xs font-semibold text-[#e7dfd5]"></button>
+
+          <!-- AI suggestions: review, pick one, Accept to fill the form -->
+          <div id="aiSuggestions" class="hidden space-y-3 pt-1" aria-live="polite">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-gold">Review AI match</span>
+              <span id="aiSuggestionsSource" class="text-[11px] text-[#9b9084]"></span>
+            </div>
+            <p id="aiSuggestionsNote" class="hidden text-[11px] text-[#b8aea2]"></p>
+            <div id="aiCandidateList" role="radiogroup" aria-label="AI candidate matches" class="space-y-2"></div>
+            <div id="aiCandidateDetail" class="rounded-xl bg-obsidian border border-loungeBorder p-3"></div>
+            <div class="flex gap-2">
+              <button type="button" onclick="discardAiSuggestions()" class="flex-1 py-2.5 rounded-xl bg-obsidian hover:bg-charcoalLight border border-loungeBorder text-sm text-[#b8aea2]">Discard</button>
+              <button type="button" onclick="acceptAiCandidate()" class="flex-[2] py-2.5 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] text-[#14110e] font-semibold text-sm">Accept &amp; fill cigar details</button>
+            </div>
+          </div>
         </div>
 
         <form id="addCigarForm" onsubmit="submitNewCigar(event)" class="space-y-4">
@@ -3327,8 +3347,9 @@
       document.getElementById('addCigarForm').reset();
       document.getElementById('aiQueryInput').value = '';
       document.getElementById('aiRetryOtherBtn').classList.add('hidden');
-      document.getElementById('aiStatusBadge').textContent = 'Ready';
+      discardAiSuggestions();
       renderAiProviderToggle();
+      initVoiceInput();
       clearAddPhoto();
       const humSelect = document.getElementById('addHumidor');
       humSelect.innerHTML = state.humidors.map(h =>
@@ -3445,6 +3466,7 @@
       let result = null;
       try {
         document.getElementById('aiRetryOtherBtn').classList.add('hidden');
+        document.getElementById('aiSuggestions').classList.add('hidden');
         lastAiProviderUsed = '';
         const body = { hint: query, provider: aiProvider };
         if (pendingAddPhotoBase64 && pendingAddPhotoBase64.includes(',')) {
@@ -3464,41 +3486,160 @@
         return;
       }
 
-      if (!result || result.isCigar === false) {
-        spinner.classList.add('hidden');
-        btnText.textContent = 'AI Auto-Fill Specs & Retail Price';
+      spinner.classList.add('hidden');
+      btnText.textContent = 'AI Auto-Fill Specs & Retail Price';
+      const candidates = (result && Array.isArray(result.candidates)) ? result.candidates.filter(c => c && c.brand) : [];
+      if (!result || result.isCigar === false || !candidates.length) {
         badge.textContent = 'No cigar found';
         showToast("That doesn't look like a cigar band. Try a clearer photo or type the name.", 'warn');
+        offerOtherAi();
         return;
       }
 
-      document.getElementById('addBrand').value = result.brand || '';
-      document.getElementById('addName').value = result.name || '';
-      document.getElementById('addManufacturer').value = result.manufacturer || '';
-      document.getElementById('addOrigin').value = result.origin || '';
-      document.getElementById('addVitola').value = result.vitola || '';
-      document.getElementById('addLength').value = result.length || '';
-      document.getElementById('addRingGauge').value = result.ringGauge || '';
-      document.getElementById('addStrength').value = ['Mild', 'Medium', 'Full'].includes(result.strength) ? result.strength : 'Medium';
-      document.getElementById('addWrapper').value = result.wrapper || '';
-      document.getElementById('addBinder').value = result.binder || '';
-      document.getElementById('addFiller').value = result.filler || '';
-      document.getElementById('addRetail').value = result.estimatedRetailPrice || result.retailPrice || '';
-      document.getElementById('addFlavorTags').value = parseFlavorTags(result.flavorTags).join(', ');
-      document.getElementById('addNotes').value = result.tastingNotes || '';
+      aiCandidates = candidates;
+      aiSelectedIndex = 0;
+      badge.textContent = `${candidates.length} match${candidates.length === 1 ? '' : 'es'} found`;
+      document.getElementById('aiSuggestionsSource').textContent = lastAiProviderUsed ? `via ${lastAiProviderUsed}` : '';
+      const noteEl = document.getElementById('aiSuggestionsNote');
+      noteEl.textContent = result.note || '';
+      noteEl.classList.toggle('hidden', !result.note);
+      renderAiCandidates();
+      document.getElementById('aiSuggestions').classList.remove('hidden');
+      if (candidates[0].confidence === 'low') offerOtherAi();
+      document.getElementById('aiSuggestions').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
 
-      spinner.classList.add('hidden');
-      btnText.textContent = 'AI Auto-Fill Specs & Retail Price';
-      const conf = result.confidence || 'medium';
-      badge.textContent = `${lastAiProviderUsed ? lastAiProviderUsed + ' • ' : ''}${conf} confidence`;
-      if (conf === 'low') offerOtherAi();
-      if (conf === 'low') {
-        showToast(`Low-confidence match${result.confidenceReason ? ': ' + result.confidenceReason : ''}. Please check the fields or retake the photo.`, 'warn');
-      } else if (result.vitolaNeedsConfirmation) {
-        showToast(`Filled ${result.brand} ${result.name}. This band is used on several sizes, so confirm the vitola, length and ring gauge.`, 'warn');
-      } else {
-        showToast(`Auto-filled specs for ${result.brand} ${result.name}`, 'success');
-      }
+    // ---- AI suggestion review ----
+    let aiCandidates = [];
+    let aiSelectedIndex = 0;
+
+    function confidenceBadge(conf) {
+      const map = {
+        high: 'bg-emerald-950/60 border-emerald-700/50 text-emerald-300',
+        medium: 'bg-gold/15 border-gold/35 text-gold-light',
+        low: 'bg-amber-950/50 border-amber-700/40 text-amber-200',
+      };
+      const c = map[conf] ? conf : 'medium';
+      return `<span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded-md border ${map[c]}">${c} confidence</span>`;
+    }
+
+    function renderAiCandidates() {
+      const list = document.getElementById('aiCandidateList');
+      list.innerHTML = aiCandidates.map((c, i) => {
+        const active = i === aiSelectedIndex;
+        const dims = formatDimensions(c.length, c.ringGauge);
+        const size = [c.vitola, dims !== '—' ? dims : ''].filter(Boolean).join(' • ');
+        return `
+          <button type="button" role="radio" aria-checked="${active}" onclick="selectAiCandidate(${i})"
+            class="w-full text-left rounded-xl border p-3 transition-colors ${active ? 'border-gold bg-gold/10' : 'border-loungeBorder bg-obsidian hover:border-gold/50'}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-[#faf6f0] leading-snug">${escapeHtml(c.brand)} — ${escapeHtml(c.name)}</div>
+                <div class="text-[11px] text-[#9b9084] mt-0.5">${escapeHtml(size || 'Size unknown')}${c.wrapper ? ' • ' + escapeHtml(c.wrapper) : ''}</div>
+              </div>
+              ${confidenceBadge(c.confidence)}
+            </div>
+          </button>`;
+      }).join('');
+      renderAiCandidateDetail();
+    }
+
+    function renderAiCandidateDetail() {
+      const c = aiCandidates[aiSelectedIndex];
+      const box = document.getElementById('aiCandidateDetail');
+      if (!c) { box.innerHTML = ''; return; }
+      const row = (label, val) => `<div class="flex justify-between gap-3 py-1 border-b border-loungeBorder/60 last:border-0"><dt class="text-[#8f8478]">${label}</dt><dd class="text-right text-[#e7dfd5]">${escapeHtml(val === null || val === undefined || val === '' ? '—' : String(val))}</dd></div>`;
+      const price = Number(c.estimatedRetailPrice);
+      box.innerHTML = `
+        <dl class="text-xs">
+          ${row('Manufacturer', c.manufacturer)}
+          ${row('Origin', c.origin)}
+          ${row('Vitola', c.vitola)}
+          ${row('Size', formatDimensions(c.length, c.ringGauge))}
+          ${row('Strength', c.strength)}
+          ${row('Wrapper', c.wrapper)}
+          ${row('Binder', c.binder)}
+          ${row('Filler', c.filler)}
+          ${row('Est. retail / stick', price > 0 ? formatMoney(price) : '')}
+          ${row('Flavors', parseFlavorTags(c.flavorTags).join(', '))}
+        </dl>
+        ${c.tastingNotes ? `<p class="text-[11px] text-[#b8aea2] mt-2 leading-relaxed">${escapeHtml(c.tastingNotes)}</p>` : ''}
+        ${c.vitolaNeedsConfirmation ? `<p class="text-[11px] text-amber-200 mt-2">This band is used on several sizes. Check the vitola, length and ring gauge after accepting.</p>` : ''}
+        ${c.confidence === 'low' && c.confidenceReason ? `<p class="text-[11px] text-amber-200 mt-2">Why low confidence: ${escapeHtml(c.confidenceReason)}</p>` : ''}
+      `;
+    }
+
+    function selectAiCandidate(i) {
+      aiSelectedIndex = i;
+      renderAiCandidates();
+    }
+
+    function discardAiSuggestions() {
+      aiCandidates = [];
+      document.getElementById('aiSuggestions').classList.add('hidden');
+      document.getElementById('aiStatusBadge').textContent = 'Ready';
+    }
+
+    function acceptAiCandidate() {
+      const result = aiCandidates[aiSelectedIndex];
+      if (!result) return;
+      const set = (id, v) => { document.getElementById(id).value = v ?? ''; };
+      set('addBrand', result.brand);
+      set('addName', result.name);
+      set('addManufacturer', result.manufacturer);
+      set('addOrigin', result.origin);
+      set('addVitola', result.vitola);
+      set('addLength', result.length || '');
+      set('addRingGauge', result.ringGauge || '');
+      document.getElementById('addStrength').value = ['Mild', 'Medium', 'Full'].includes(result.strength) ? result.strength : 'Medium';
+      set('addWrapper', result.wrapper);
+      set('addBinder', result.binder);
+      set('addFiller', result.filler);
+      set('addRetail', result.estimatedRetailPrice || '');
+      set('addFlavorTags', parseFlavorTags(result.flavorTags).join(', '));
+      set('addNotes', result.tastingNotes);
+      document.getElementById('aiSuggestions').classList.add('hidden');
+      document.getElementById('aiStatusBadge').textContent = `Filled from ${lastAiProviderUsed || 'AI'}`;
+      showToast(`Filled in ${result.brand} ${result.name}. Add quantity and price paid, then save.`, 'success');
+      const qty = document.getElementById('addQty');
+      if (qty) { qty.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => qty.focus({ preventScroll: true }), 350); }
+    }
+
+    // ---- Voice input (Web Speech API where the browser supports it) ----
+    let voiceRecognizer = null;
+    function initVoiceInput() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById('aiMicBtn');
+      if (!SR || !btn) return;
+      btn.classList.remove('hidden');
+    }
+    function toggleVoiceInput() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById('aiMicBtn');
+      if (!SR) return;
+      if (voiceRecognizer) { voiceRecognizer.stop(); return; }
+      voiceRecognizer = new SR();
+      voiceRecognizer.lang = 'en-US';
+      voiceRecognizer.interimResults = true;
+      voiceRecognizer.maxAlternatives = 1;
+      const input = document.getElementById('aiQueryInput');
+      btn.classList.add('text-red-400', 'animate-pulse');
+      document.getElementById('aiStatusBadge').textContent = 'Listening…';
+      voiceRecognizer.onresult = e => {
+        input.value = Array.from(e.results).map(r => r[0].transcript).join(' ').trim();
+      };
+      voiceRecognizer.onerror = e => {
+        if (e.error === 'not-allowed') showToast('Microphone permission was denied.', 'warn');
+        else if (e.error !== 'aborted' && e.error !== 'no-speech') showToast('Voice input error: ' + e.error, 'warn');
+      };
+      voiceRecognizer.onend = () => {
+        btn.classList.remove('text-red-400', 'animate-pulse');
+        voiceRecognizer = null;
+        const badge = document.getElementById('aiStatusBadge');
+        if (input.value.trim()) { badge.textContent = 'Heard you'; runAiAutoFill(); }
+        else badge.textContent = 'Ready';
+      };
+      voiceRecognizer.start();
     }
 
     function submitNewCigar(e) {

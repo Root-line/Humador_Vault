@@ -9,10 +9,9 @@ import { requireUser } from "../../lib/auth.mts"
 
 const MAX_IMAGE_B64 = 4_000_000 // ~3 MB binary; the browser sends ~1024px JPEGs well under this
 
-const cigarSchema = {
+const candidateSchema = {
   type: "OBJECT",
   properties: {
-    isCigar: { type: "BOOLEAN", description: "false if the photo/text clearly is not a cigar" },
     confidence: { type: "STRING", enum: ["high", "medium", "low"] },
     confidenceReason: { type: "STRING" },
     brand: { type: "STRING" },
@@ -31,7 +30,21 @@ const cigarSchema = {
     tastingNotes: { type: "STRING", description: "One or two sentences" },
     vitolaNeedsConfirmation: { type: "BOOLEAN", description: "true if the same band is used on several sizes and the size could not be determined" },
   },
-  required: ["isCigar", "confidence", "brand", "name", "strength", "flavorTags", "tastingNotes", "vitolaNeedsConfirmation"],
+  required: ["confidence", "brand", "name", "strength", "flavorTags", "tastingNotes", "vitolaNeedsConfirmation"],
+}
+
+const cigarSchema = {
+  type: "OBJECT",
+  properties: {
+    isCigar: { type: "BOOLEAN", description: "false if the photo/text clearly is not a cigar" },
+    note: { type: "STRING", description: "One short sentence for the user, e.g. why there are several candidates" },
+    candidates: {
+      type: "ARRAY",
+      items: candidateSchema,
+      description: "1 to 3 possible matches, best first. Use several when the band or name is ambiguous (different lines or sizes).",
+    },
+  },
+  required: ["isCigar", "note", "candidates"],
 }
 
 const prompt = (hint: string, hasImage: boolean) => `You are an expert cigar sommelier and tobacconist.
@@ -43,7 +56,8 @@ Rules:
 - If the brand uses the same band across sizes and you cannot tell the size, pick the most common size and set vitolaNeedsConfirmation to true.
 - If the image is blurry, has no readable band, or you are guessing, set confidence to "low" and explain in confidenceReason.
 - If it is clearly not a cigar, set isCigar to false.
-- Never invent a blend you are unsure exists; prefer the closest well-known match with low confidence.`
+- Never invent a blend you are unsure exists; prefer the closest well-known match with low confidence.
+- Return 1 to 3 candidates, best match first. Give more than one only when it is genuinely ambiguous (e.g. same band on Maduro and Natural, or several sizes).`
 
 // JSON Schema version of cigarSchema for OpenAI structured outputs (strict mode:
 // every property required, optional values allowed to be null).
@@ -158,6 +172,7 @@ export default async (req: Request, _context: Context) => {
     try {
       const raw = await provider.ask(text, image)
       const result = JSON.parse(raw)
+      result.candidates = (Array.isArray(result.candidates) ? result.candidates : []).slice(0, 3)
       return Response.json({ result, provider: key, providerLabel: provider.label, fellBack: failures.length > 0 })
     } catch (err: any) {
       const msg = err instanceof SyntaxError ? `${provider.label} returned an unreadable answer.` : err?.message || `${provider.label} failed.`
