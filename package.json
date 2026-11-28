@@ -13,7 +13,8 @@
   "dependencies": {
     "@google/genai": "^1.52.0",
     "@supabase/supabase-js": "^2.49.4",
-    "leaflet": "^1.9.4"
+    "leaflet": "^1.9.4",
+    "openai": "^6.49.0"
   },
   "private": true
 }

@@ -626,7 +626,7 @@
       <div class="px-6 py-4 border-b border-loungeBorder flex items-center justify-between bg-[#141210]">
         <div>
           <h3 class="font-serif text-xl font-bold text-[#faf6f0]">Add Cigar to Vault</h3>
-          <p class="text-xs text-[#9b9084] mt-0.5">Drop a band photo or type a name to let Gemini AI auto-fill specs</p>
+          <p class="text-xs text-[#9b9084] mt-0.5">Drop a band photo or type a name to let AI (Gemini or OpenAI) auto-fill specs</p>
         </div>
         <button onclick="closeModal('addCigarModal')" class="p-2 rounded-xl hover:bg-charcoalLight text-[#9b9084] hover:text-white transition-colors">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -639,9 +639,19 @@
           <div class="flex items-center justify-between">
             <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gold">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-              Gemini AI Band &amp; Blend Auto-Fill
+              AI Band &amp; Blend Auto-Fill
             </span>
             <span id="aiStatusBadge" class="text-[11px] text-[#9b9084]">Ready</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] text-[#9b9084]">AI engine</span>
+            <div id="aiProviderToggle" role="radiogroup" aria-label="AI engine" class="inline-flex rounded-xl bg-obsidian border border-loungeBorder p-1 gap-1">
+              <button type="button" role="radio" data-ai-provider="auto" onclick="setAiProvider('auto')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold">Auto</button>
+              <button type="button" role="radio" data-ai-provider="gemini" onclick="setAiProvider('gemini')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold">Gemini</button>
+              <button type="button" role="radio" data-ai-provider="openai" onclick="setAiProvider('openai')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold">OpenAI</button>
+            </div>
+            <span id="aiProviderHint" class="text-[10px] text-[#7c7267]"></span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -667,6 +677,7 @@
             <svg id="aiBtnSpinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
             <span id="aiBtnText">AI Auto-Fill Specs &amp; Retail Price</span>
           </button>
+          <button type="button" id="aiRetryOtherBtn" onclick="retryWithOtherAi()" class="hidden w-full py-2 rounded-xl bg-obsidian hover:bg-charcoalLight border border-loungeBorder text-xs font-semibold text-[#e7dfd5]"></button>
         </div>
 
         <form id="addCigarForm" onsubmit="submitNewCigar(event)" class="space-y-4">
@@ -3315,6 +3326,9 @@
     function openAddCigarModal(preselectHumidorId = null) {
       document.getElementById('addCigarForm').reset();
       document.getElementById('aiQueryInput').value = '';
+      document.getElementById('aiRetryOtherBtn').classList.add('hidden');
+      document.getElementById('aiStatusBadge').textContent = 'Ready';
+      renderAiProviderToggle();
       clearAddPhoto();
       const humSelect = document.getElementById('addHumidor');
       humSelect.innerHTML = state.humidors.map(h =>
@@ -3377,6 +3391,43 @@
       document.getElementById('aiPhotoLabel').textContent = 'Upload Band Photo';
     }
 
+    // ---- AI engine choice (Auto = Gemini first, OpenAI if Gemini fails) ----
+    let aiProvider = 'auto';
+    let lastAiProviderUsed = '';
+    try { aiProvider = localStorage.getItem('humidor_vault_ai_provider') || 'auto'; } catch (_) { /* storage blocked */ }
+    if (!['auto', 'gemini', 'openai'].includes(aiProvider)) aiProvider = 'auto';
+
+    function setAiProvider(p) {
+      aiProvider = p;
+      try { localStorage.setItem('humidor_vault_ai_provider', p); } catch (_) { /* storage blocked */ }
+      renderAiProviderToggle();
+    }
+
+    function renderAiProviderToggle() {
+      document.querySelectorAll('[data-ai-provider]').forEach(btn => {
+        const active = btn.dataset.aiProvider === aiProvider;
+        btn.setAttribute('aria-checked', String(active));
+        btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ' +
+          (active ? 'bg-gold text-[#14110e]' : 'text-[#b8aea2] hover:bg-charcoalLight');
+      });
+      const hint = document.getElementById('aiProviderHint');
+      if (hint) hint.textContent = aiProvider === 'auto' ? 'Gemini first, OpenAI as backup' : '';
+    }
+
+    function offerOtherAi() {
+      const other = (lastAiProviderUsed || (aiProvider === 'openai' ? 'OpenAI' : 'Gemini')) === 'OpenAI' ? 'gemini' : 'openai';
+      const btn = document.getElementById('aiRetryOtherBtn');
+      btn.dataset.provider = other;
+      btn.textContent = `Try again with ${other === 'openai' ? 'OpenAI' : 'Gemini'}`;
+      btn.classList.remove('hidden');
+    }
+
+    function retryWithOtherAi() {
+      const other = document.getElementById('aiRetryOtherBtn').dataset.provider || 'openai';
+      setAiProvider(other);
+      runAiAutoFill();
+    }
+
     async function runAiAutoFill() {
       const query = document.getElementById('aiQueryInput').value.trim();
       if (!query && !pendingAddPhotoBase64) {
@@ -3393,18 +3444,23 @@
 
       let result = null;
       try {
-        const body = { hint: query };
+        document.getElementById('aiRetryOtherBtn').classList.add('hidden');
+        lastAiProviderUsed = '';
+        const body = { hint: query, provider: aiProvider };
         if (pendingAddPhotoBase64 && pendingAddPhotoBase64.includes(',')) {
           const [meta, b64] = pendingAddPhotoBase64.split(',');
           body.image = { mimeType: (meta.match(/data:(.*?);/) || [])[1] || 'image/jpeg', data: b64 };
         }
         const resp = await callFunction('identify-cigar', { body });
         result = resp.result;
+        lastAiProviderUsed = resp.providerLabel || '';
+        if (resp.fellBack) showToast(`Gemini had a problem, so ${resp.providerLabel} answered instead.`, 'gold');
       } catch (err) {
         spinner.classList.add('hidden');
         btnText.textContent = 'AI Auto-Fill Specs & Retail Price';
         badge.textContent = 'Failed';
         showToast(err.message || 'AI auto-fill failed', 'error');
+        offerOtherAi();
         return;
       }
 
@@ -3434,7 +3490,8 @@
       spinner.classList.add('hidden');
       btnText.textContent = 'AI Auto-Fill Specs & Retail Price';
       const conf = result.confidence || 'medium';
-      badge.textContent = `Auto-filled • ${conf} confidence`;
+      badge.textContent = `${lastAiProviderUsed ? lastAiProviderUsed + ' • ' : ''}${conf} confidence`;
+      if (conf === 'low') offerOtherAi();
       if (conf === 'low') {
         showToast(`Low-confidence match${result.confidenceReason ? ': ' + result.confidenceReason : ''}. Please check the fields or retake the photo.`, 'warn');
       } else if (result.vitolaNeedsConfirmation) {
