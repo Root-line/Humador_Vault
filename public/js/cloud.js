@@ -23,7 +23,7 @@
       table: 'hv_cigars',
       cols: ['id', 'humidorId', 'brand', 'name', 'manufacturer', 'origin', 'vitola', 'length', 'ringGauge',
         'strength', 'wrapper', 'binder', 'filler', 'quantity', 'retailPrice', 'pricePaid', 'dateAdded',
-        'rating', 'isGrail', 'imageUrl', 'flavorTags', 'tastingNotes'],
+        'rating', 'isGrail', 'imageUrl', 'flavorTags', 'tastingNotes', 'upc'],
     },
     smokeSessions: {
       table: 'hv_smoke_sessions',
@@ -69,7 +69,7 @@
       let v = row[snake(c)];
       if (v === null || v === undefined) {
         v = ['brand', 'name', 'imageUrl', 'tastingNotes', 'pairing', 'notes', 'wrapper', 'binder', 'filler',
-          'manufacturer', 'origin', 'vitola', 'goveeSku', 'goveeDeviceId', 'locationName', 'cigarLabel', 'cigarSource', 'cigarSourceFrom', 'atmosphereNotes'].includes(c) ? '' : null;
+          'manufacturer', 'origin', 'vitola', 'goveeSku', 'goveeDeviceId', 'locationName', 'cigarLabel', 'cigarSource', 'cigarSourceFrom', 'atmosphereNotes', 'upc'].includes(c) ? '' : null;
       }
       obj[c] = v;
     }

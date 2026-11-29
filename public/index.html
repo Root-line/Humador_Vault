@@ -722,6 +722,13 @@
             </label>
           </div>
 
+          <label class="cursor-pointer flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-obsidian hover:bg-charcoalLight border border-dashed border-emerald-600/50 text-xs font-medium text-[#e7dfd5] transition-colors">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/></svg>
+            <span id="aiScanLabel">Scan Barcode (cello sticker)</span>
+            <input id="aiScanInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleBarcodeScan(event)" />
+          </label>
+          <div id="aiScanMatch" class="hidden rounded-xl bg-emerald-950/40 border border-emerald-700/50 p-3 space-y-2"></div>
+
           <div id="addPhotoPreviewWrap" class="hidden flex items-center gap-3 p-2.5 rounded-xl bg-obsidian border border-loungeBorder">
             <img id="addPhotoPreview" src="" alt="Preview" class="w-14 h-14 rounded-lg object-cover border border-loungeBorder" />
             <div class="flex-1 min-w-0">
@@ -4703,6 +4710,10 @@
     // =========================================================================
     function openAddCigarModal(preselectHumidorId = null) {
       pendingWishToHumidorId = null;
+      pendingUpc = '';
+      const scanLabel = document.getElementById('aiScanLabel');
+      if (scanLabel) scanLabel.textContent = 'Scan Barcode (cello sticker)';
+      document.getElementById('aiScanMatch')?.classList.add('hidden');
       document.getElementById('addCigarForm').reset();
       document.getElementById('aiQueryInput').value = '';
       document.getElementById('aiRetryOtherBtn').classList.add('hidden');
@@ -4761,6 +4772,78 @@
       } catch (err) {
         showToast(err.message, 'error');
       }
+    }
+
+    // ---------- Barcode scan (UPC on the cello sticker) ----------
+    let pendingUpc = '';
+
+    async function decodeBarcode(file) {
+      if (!('BarcodeDetector' in window)) return '';
+      try {
+        const formats = await window.BarcodeDetector.getSupportedFormats();
+        const want = ['upc_a', 'upc_e', 'ean_13', 'ean_8', 'code_128'].filter(f => formats.includes(f));
+        if (!want.length) return '';
+        const detector = new window.BarcodeDetector({ formats: want });
+        const bitmap = await createImageBitmap(file);
+        const codes = await detector.detect(bitmap);
+        const raw = (codes[0] && codes[0].rawValue) || '';
+        return raw.replace(/\D/g, '');
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function upcEquals(a, b) {
+      const n = x => String(x || '').replace(/\D/g, '').replace(/^0+/, '');
+      return n(a) && n(a) === n(b);
+    }
+
+    async function handleBarcodeScan(e) {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      const label = document.getElementById('aiScanLabel');
+      const box = document.getElementById('aiScanMatch');
+      box.classList.add('hidden');
+      label.textContent = 'Reading barcode…';
+      const upc = await decodeBarcode(file);
+      try {
+        pendingAddPhotoBase64 = await compressImageFile(file);
+        document.getElementById('addPhotoPreview').src = pendingAddPhotoBase64;
+        document.getElementById('addPhotoPreviewWrap').classList.remove('hidden');
+      } catch (err) { showToast(err.message, 'error'); }
+
+      if (upc) {
+        pendingUpc = upc;
+        label.textContent = `Barcode ${upc}`;
+        const match = state.cigars.find(c => upcEquals(c.upc, upc));
+        if (match) {
+          box.innerHTML = `
+            <p class="text-xs text-emerald-100">That's <strong>${escapeHtml(match.brand)} — ${escapeHtml(match.name)}</strong>. You have <strong>${match.quantity}</strong>.</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="addOneFromScan('${match.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#0b140e] text-xs font-semibold">Add 1 more (→ ${Number(match.quantity) + 1})</button>
+              <button type="button" onclick="document.getElementById('aiScanMatch').classList.add('hidden'); runAiAutoFill()" class="px-3 py-1.5 rounded-lg bg-charcoal border border-loungeBorder text-xs text-[#e7dfd5]">Add as a new cigar instead</button>
+            </div>`;
+          box.classList.remove('hidden');
+          return;
+        }
+        const q = document.getElementById('aiQueryInput');
+        if (!q.value.trim()) q.value = `UPC ${upc} (read the cello label and band in the photo)`;
+      } else {
+        label.textContent = 'No barcode read, using the photo';
+        showToast("Couldn't read the barcode, so the AI will identify it from the label in the photo.", 'gold');
+      }
+      runAiAutoFill();
+    }
+
+    function addOneFromScan(cigarId) {
+      const c = state.cigars.find(x => x.id === cigarId);
+      if (!c) return;
+      c.quantity = Number(c.quantity || 0) + 1;
+      saveState();
+      closeModal('addCigarModal');
+      renderAll();
+      showToast(`Added 1 ${c.brand} ${c.name}. You now have ${c.quantity}.`, 'success');
     }
 
     function clearAddPhoto() {
@@ -5027,7 +5110,9 @@
         flavorTags: parseFlavorTags(document.getElementById('addFlavorTags').value),
         tastingNotes: document.getElementById('addNotes').value.trim(),
         isGrail: document.getElementById('addGrail').checked,
+        upc: pendingUpc || '',
       };
+      pendingUpc = '';
 
       state.cigars.unshift(newCigar);
       if (pendingWishToHumidorId) {
