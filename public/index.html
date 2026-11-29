@@ -444,7 +444,7 @@
         <div class="lg:col-span-4 rounded-2xl bg-charcoal border border-loungeBorder shadow-card flex flex-col overflow-hidden max-h-[445px]">
           <div class="px-4 py-3 border-b border-loungeBorder bg-[#141210] flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-[#c7bdb2]">Recent Smokes</span>
-            <span class="text-[11px] text-[#8f8478]">Click to locate on map</span>
+            <button type="button" onclick="openJournalModal('smokes')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light">Full Journal &amp; Places →</button>
           </div>
           <div id="smokeJournalList" class="p-3 space-y-2.5 overflow-y-auto flex-1">
             <!-- Populated dynamically -->
@@ -538,7 +538,7 @@
       <div class="px-6 py-4 border-b border-loungeBorder flex items-center justify-between bg-[#141210]">
         <div>
           <span class="text-[11px] uppercase tracking-[0.16em] font-semibold text-gold">Smoke Journal &amp; Map</span>
-          <h3 class="font-serif text-xl font-bold text-[#faf6f0] leading-tight">Log a Smoke</h3>
+          <h3 id="logSmokeTitle" class="font-serif text-xl font-bold text-[#faf6f0] leading-tight">Log a Smoke</h3>
         </div>
         <button onclick="closeModal('logSmokeModal')" class="p-2 rounded-xl hover:bg-charcoalLight text-[#9b9084] hover:text-white">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -641,6 +641,23 @@
           </div>
         </div>
 
+        <div class="rounded-xl bg-obsidian border border-loungeBorder p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gold">Flavor profile</span>
+            <span class="text-[10px] text-[#7c7267]">Tap all that apply</span>
+          </div>
+          <div id="smokeFlavorChips" class="flex flex-wrap gap-1.5"></div>
+          <input id="smokeFlavorCustom" type="text" maxlength="30" placeholder="Add your own flavor and press Enter" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addCustomSmokeFlavor(); }" class="w-full px-3 py-2 rounded-xl bg-charcoal border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+        </div>
+
+        <div class="rounded-xl bg-obsidian border border-loungeBorder p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gold">Lounge atmosphere</span>
+            <div id="smokeAtmoStars" class="flex items-center gap-0.5"></div>
+          </div>
+          <textarea id="smokeAtmoNotes" rows="2" maxlength="600" placeholder="Crowd, music, service, seating, ventilation, vibe…" class="w-full px-3 py-2 rounded-xl bg-charcoal border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold"></textarea>
+        </div>
+
         <div>
           <label class="block text-xs font-medium text-[#a79c90] mb-1">Session Notes</label>
           <textarea id="smokeNotes" rows="2" placeholder="Razor-sharp burn, rich espresso notes, great evening breeze..." class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-loungeBorder text-sm focus:outline-none focus:border-gold"></textarea>
@@ -648,7 +665,7 @@
 
         <div class="flex justify-end gap-2 pt-2 border-t border-loungeBorder">
           <button type="button" onclick="closeModal('logSmokeModal')" class="px-4 py-2 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#b8aea2] hover:text-white">Cancel</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] text-[#14110e] font-semibold text-sm shadow-lg shadow-gold/15">
+          <button id="logSmokeSubmitBtn" type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] text-[#14110e] font-semibold text-sm shadow-lg shadow-gold/15">
             Pin to Smoke Map
           </button>
         </div>
@@ -1019,6 +1036,54 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: FULL JOURNAL & MY PLACES ==================== -->
+  <div id="journalModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-3xl rounded-3xl bg-charcoal border border-loungeBorder shadow-2xl overflow-hidden my-auto flex flex-col max-h-[94vh] max-h-[94dvh]">
+      <div class="px-5 sm:px-6 py-4 border-b border-loungeBorder bg-[#141210] shrink-0 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[11px] uppercase tracking-[0.16em] font-semibold text-gold">Lounge Journal</span>
+            <h3 class="font-serif text-xl font-bold text-[#faf6f0] leading-tight">My Smokes &amp; Places</h3>
+          </div>
+          <button onclick="closeModal('journalModal')" class="p-2 rounded-xl hover:bg-charcoalLight text-[#9b9084] hover:text-white" aria-label="Close">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="flex gap-1.5" role="tablist">
+          <button id="journalTabSmokes" type="button" role="tab" onclick="setJournalTab('smokes')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border"></button>
+          <button id="journalTabPlaces" type="button" role="tab" onclick="setJournalTab('places')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border"></button>
+        </div>
+        <div id="journalControls" class="grid grid-cols-1 sm:grid-cols-12 gap-2"></div>
+      </div>
+      <div id="journalBody" class="p-4 sm:p-5 space-y-2.5 overflow-y-auto overscroll-contain flex-1 min-h-0"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PHONE ALERTS ==================== -->
+  <div id="alertsModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md rounded-3xl bg-charcoal border border-loungeBorder shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-loungeBorder flex items-center justify-between bg-[#141210]">
+        <div>
+          <span class="text-[11px] uppercase tracking-[0.16em] font-semibold text-amber-300">Drift alerts</span>
+          <h3 class="font-serif text-xl font-bold text-[#faf6f0] leading-tight">Phone Alerts</h3>
+        </div>
+        <button onclick="closeModal('alertsModal')" class="p-2 rounded-xl hover:bg-charcoalLight text-[#9b9084] hover:text-white" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-[#b8aea2] leading-relaxed">Once a day (about 9 AM) Humidor Vault checks your Govee sensors, even when the app is closed. If a humidor drifts out of its optimal range you get a notification, and another when it's back to optimal.</p>
+        <div id="alertsStatus" class="rounded-xl bg-obsidian border border-loungeBorder px-3.5 py-3 text-xs text-[#d9cfc3]">Checking…</div>
+        <div class="flex flex-col gap-2">
+          <button id="alertsEnableBtn" type="button" onclick="enablePhoneAlerts()" class="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] text-[#14110e] font-semibold text-sm">Turn on alerts on this device</button>
+          <button id="alertsTestBtn" type="button" onclick="runAlertAction('test')" class="w-full px-4 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-medium text-[#e7dfd5]">Send a test alert</button>
+          <button id="alertsCheckBtn" type="button" onclick="runAlertAction('check')" class="w-full px-4 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-medium text-[#e7dfd5]">Check my humidors now</button>
+          <button id="alertsDisableBtn" type="button" onclick="disablePhoneAlerts()" class="w-full px-4 py-2 rounded-xl text-xs text-[#7c7267] hover:text-red-300">Turn off alerts on this device</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: SETTINGS ==================== -->
   <div id="settingsModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4 overflow-y-auto" onclick="if (event.target === this) closeModal('settingsModal')">
     <div class="w-full max-w-sm rounded-3xl bg-charcoal border border-loungeBorder shadow-2xl overflow-hidden my-auto">
@@ -1036,6 +1101,10 @@
           <button type="button" onclick="closeModal('settingsModal'); openGoveeModal()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-obsidian hover:bg-[#1a1714] border border-loungeBorder text-left transition-colors">
             <svg class="w-5 h-5 shrink-0 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
             <span class="min-w-0"><span class="block text-sm font-semibold text-[#f3efe9]">Govee Sensors</span><span class="block text-[11px] text-[#8f8478]">Link and map your humidity sensors</span></span>
+          </button>
+          <button type="button" onclick="closeModal('settingsModal'); openAlertsModal()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-obsidian hover:bg-[#1a1714] border border-loungeBorder text-left transition-colors">
+            <svg class="w-5 h-5 shrink-0 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            <span class="min-w-0"><span class="block text-sm font-semibold text-[#f3efe9]">Phone Alerts</span><span class="block text-[11px] text-[#8f8478]">Daily drift check, notifications on this device</span></span>
           </button>
           <button type="button" onclick="closeModal('settingsModal'); exportCSV()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-obsidian hover:bg-[#1a1714] border border-loungeBorder text-left transition-colors">
             <svg class="w-5 h-5 shrink-0 text-[#b8aea2]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
@@ -2622,6 +2691,8 @@
                 <span class="truncate">📍 ${escapeHtml(s.locationName)}${s.address ? ` <span class="text-[#7c7267]">· ${escapeHtml(s.address)}</span>` : ''}</span>
                 <span class="shrink-0">${escapeHtml(s.date)}</span>
               </div>
+              ${s.atmosphereRating ? `<div class="text-[11px] text-gold">${starsText(s.atmosphereRating)} <span class="text-[#7c7267]">atmosphere</span></div>` : ''}
+              ${(s.flavorTags || []).length ? `<div class="text-[10px] text-gold-light/80 truncate">${s.flavorTags.map(escapeHtml).join(' · ')}</div>` : ''}
               ${smokeSourceBadgeHtml(s)}
               ${s.pairing ? `<div class="text-[11px] text-amber-200/80">🥃 Paired with ${escapeHtml(s.pairing)}</div>` : ''}
               ${s.notes ? `<p class="text-[11px] text-[#8f8478] line-clamp-2">${escapeHtml(s.notes)}</p>` : ''}
@@ -2629,7 +2700,10 @@
                 ${isSessionOnWishlist(s)
                   ? `<span class="text-[10px] font-semibold text-rose-300">♥ On Wish List</span>`
                   : `<button type="button" onclick="addSessionToWishlist('${s.id}')" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-rose-400/10 hover:bg-rose-400/20 border border-rose-300/30 text-rose-200">♡ Add to Wish List</button>`}
-                <button type="button" onclick="deleteSmokeSession('${s.id}')" class="text-[10px] text-[#7c7267] hover:text-red-400">Remove</button>
+                <span class="flex items-center gap-3">
+                  <button type="button" onclick="editSmokeSession('${s.id}')" class="text-[10px] font-semibold text-[#b8aea2] hover:text-white">Edit</button>
+                  <button type="button" onclick="deleteSmokeSession('${s.id}')" class="text-[10px] text-[#7c7267] hover:text-red-400">Remove</button>
+                </span>
               </div>
             </div>
           `).join('');
@@ -2651,6 +2725,7 @@
               <div style="font-family:'Playfair Display',Georgia,serif;font-size:14px;font-weight:700;color:#faf6f0;margin-top:2px;">${escapeHtml(s.cigarLabel)}</div>
               <div style="font-size:12px;color:#e7dfd5;font-weight:600;margin-top:4px;">📍 ${escapeHtml(s.locationName)}</div>
               ${s.address ? `<div style="font-size:11px;color:#9b9084;margin-top:1px;padding-left:17px;">${escapeHtml(s.address)}</div>` : ''}
+              ${s.atmosphereRating ? `<div style="font-size:11px;color:#d4a359;margin-top:3px;">${starsText(s.atmosphereRating)} atmosphere</div>` : ''}
               ${smokeSourceText(s) ? `<div style="font-size:11px;color:#fcd9a8;margin-top:3px;">${escapeHtml(smokeSourceText(s))}</div>` : ''}
               ${s.pairing ? `<div style="font-size:11px;color:#e8c17d;margin-top:3px;">🥃 ${escapeHtml(s.pairing)}</div>` : ''}
               ${s.notes ? `<div style="font-size:11px;color:#9b9084;margin-top:6px;line-height:1.4;">${escapeHtml(s.notes)}</div>` : ''}
@@ -2681,7 +2756,8 @@
       if (marker) marker.openPopup();
     }
 
-    function openLogSmokeModal(preselectCigarId = null, presetCoords = null) {
+    function openLogSmokeModal(preselectCigarId = null, presetCoords = null, editSessionId = null) {
+      editingSmokeId = null;
       const select = document.getElementById('smokeCigarSelect');
       select.innerHTML = state.cigars.map(c =>
         `<option value="${c.id}">${escapeHtml(c.brand)} — ${escapeHtml(c.name)} (${c.quantity} in stock)</option>`
@@ -2717,6 +2793,18 @@
         document.getElementById('smokeLng').value = '-83.3771';
       }
 
+      selectedSmokeFlavors = [];
+      smokeAtmoRating = 0;
+      document.getElementById('smokeFlavorCustom').value = '';
+      document.getElementById('smokeAtmoNotes').value = '';
+      document.getElementById('logSmokeTitle').textContent = 'Log a Smoke';
+      document.getElementById('logSmokeSubmitBtn').textContent = 'Pin to Smoke Map';
+
+      const editing = editSessionId ? (state.smokeSessions || []).find(x => x.id === editSessionId) : null;
+      if (editing) fillSmokeFormForEdit(editing);
+
+      renderSmokeFlavorChips();
+      renderSmokeAtmoStars();
       document.getElementById('smokeGeoStatus').textContent = 'Tip: Pin your current location, or type the address and click "Find on Map".';
       openModal('logSmokeModal');
       if (presetCoords && presetCoords.reverseLookup) {
@@ -2887,12 +2975,13 @@
         cigarSource = selectedSmokeSource || 'purchased';
         cigarSourceFrom = document.getElementById('smokeSourceFrom').value.trim();
       }
-      if (cigar && deduct && cigar.quantity > 0) {
+      const existing = editingSmokeId ? (state.smokeSessions || []).find(x => x.id === editingSmokeId) : null;
+      if (!existing && cigar && deduct && cigar.quantity > 0) {
         cigar.quantity = Math.max(0, Number(cigar.quantity) - 1);
       }
 
       const session = {
-        id: 'smk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        id: existing ? existing.id : 'smk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         cigarId: cigar ? cigar.id : null,
         cigarLabel,
         cigarSource,
@@ -2905,9 +2994,17 @@
         rating: Number(document.getElementById('smokeRating').value) || 4.5,
         pairing: document.getElementById('smokePairing').value.trim(),
         notes: document.getElementById('smokeNotes').value.trim(),
+        atmosphereRating: smokeAtmoRating || null,
+        atmosphereNotes: document.getElementById('smokeAtmoNotes').value.trim(),
+        flavorTags: [...selectedSmokeFlavors],
       };
 
-      state.smokeSessions = [session, ...(state.smokeSessions || [])];
+      if (existing) {
+        Object.assign(existing, session);
+      } else {
+        state.smokeSessions = [session, ...(state.smokeSessions || [])];
+      }
+      editingSmokeId = null;
       let wishAdded = false;
       if (document.getElementById('smokeAddWishlist').checked) {
         wishAdded = addToWishlist({ brand: wishBrand, name: wishName, vitola: wishVitola, rating: session.rating, sourceSessionId: session.id, notes: session.notes }, { quiet: true });
@@ -2916,7 +3013,312 @@
       closeModal('logSmokeModal');
       renderAll();
       focusSmokePin(session.id);
-      showToast(`Pinned "${cigarLabel}" to Smoke Map!${wishAdded ? ' Added to your Wish List too.' : ''}`, 'success');
+      if (!document.getElementById('journalModal').classList.contains('hidden')) renderJournal();
+      showToast(existing
+        ? `Saved changes to "${cigarLabel}"${wishAdded ? ' and added it to your Wish List' : ''}.`
+        : `Pinned "${cigarLabel}" to Smoke Map!${wishAdded ? ' Added to your Wish List too.' : ''}`, 'success');
+    }
+
+    // ---------- Flavor profile & atmosphere on each smoke ----------
+    const DEFAULT_FLAVORS = ['Cedar', 'Leather', 'Espresso', 'Coffee', 'Cocoa', 'Dark Chocolate', 'Black Pepper', 'Spice',
+      'Cream', 'Nutty', 'Earth', 'Sweet', 'Caramel', 'Fruit', 'Citrus', 'Floral', 'Hay', 'Toast', 'Woody'];
+    let selectedSmokeFlavors = [];
+    let smokeAtmoRating = 0;
+    let editingSmokeId = null;
+
+    function normFlavor(t) {
+      const x = String(t || '').trim().replace(/\s+/g, ' ');
+      return x ? x.charAt(0).toUpperCase() + x.slice(1) : '';
+    }
+
+    function allKnownFlavors() {
+      const seen = new Map();
+      const add = t => { const n = normFlavor(t); if (n && !seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n); };
+      DEFAULT_FLAVORS.forEach(add);
+      const cigar = state.cigars.find(c => c.id === document.getElementById('smokeCigarSelect').value);
+      (cigar?.flavorTags || []).forEach(add);
+      (state.smokeSessions || []).forEach(s => (s.flavorTags || []).forEach(add));
+      selectedSmokeFlavors.forEach(add);
+      return [...seen.values()];
+    }
+
+    function renderSmokeFlavorChips() {
+      const box = document.getElementById('smokeFlavorChips');
+      if (!box) return;
+      const picked = new Set(selectedSmokeFlavors.map(f => f.toLowerCase()));
+      box.innerHTML = allKnownFlavors().map(f => {
+        const on = picked.has(f.toLowerCase());
+        return `<button type="button" aria-pressed="${on}" onclick="toggleSmokeFlavor(decodeURIComponent('${encodeURIComponent(f)}'))"
+          class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors ${on
+            ? 'border-gold/70 bg-gold/20 text-gold-light'
+            : 'border-loungeBorder bg-charcoal text-[#b8aea2] hover:text-white'}">${escapeHtml(f)}</button>`;
+      }).join('');
+    }
+
+    function toggleSmokeFlavor(f) {
+      const i = selectedSmokeFlavors.findIndex(x => x.toLowerCase() === f.toLowerCase());
+      if (i >= 0) selectedSmokeFlavors.splice(i, 1); else selectedSmokeFlavors.push(f);
+      renderSmokeFlavorChips();
+    }
+
+    function addCustomSmokeFlavor() {
+      const input = document.getElementById('smokeFlavorCustom');
+      const f = normFlavor(input.value);
+      if (f && !selectedSmokeFlavors.some(x => x.toLowerCase() === f.toLowerCase())) selectedSmokeFlavors.push(f);
+      input.value = '';
+      renderSmokeFlavorChips();
+    }
+
+    function renderSmokeAtmoStars() {
+      const box = document.getElementById('smokeAtmoStars');
+      if (!box) return;
+      box.innerHTML = [1, 2, 3, 4, 5].map(n => `
+        <button type="button" onclick="setSmokeAtmo(${n})" aria-label="${n} star atmosphere" class="text-lg leading-none px-0.5 ${n <= smokeAtmoRating ? 'text-gold' : 'text-[#4a423a] hover:text-gold/60'}">★</button>`).join('')
+        + (smokeAtmoRating ? `<button type="button" onclick="setSmokeAtmo(0)" class="ml-1 text-[10px] text-[#7c7267] hover:text-white">clear</button>` : '');
+    }
+
+    function setSmokeAtmo(n) {
+      smokeAtmoRating = n;
+      renderSmokeAtmoStars();
+    }
+
+    function starsText(n) {
+      const r = Math.round(Number(n) || 0);
+      return r > 0 ? '★'.repeat(r) + '☆'.repeat(5 - r) : '';
+    }
+
+    function fillSmokeFormForEdit(s) {
+      editingSmokeId = s.id;
+      const select = document.getElementById('smokeCigarSelect');
+      if (s.cigarId && state.cigars.some(c => c.id === s.cigarId)) {
+        select.value = s.cigarId;
+      } else {
+        select.value = 'CUSTOM';
+        const parts = (s.cigarLabel || '').split(' — ');
+        document.getElementById('smokeOutsideBrand').value = parts.length > 1 ? parts[0] : '';
+        document.getElementById('smokeOutsideName').value = parts.length > 1 ? parts.slice(1).join(' — ') : (s.cigarLabel || '');
+        selectedSmokeSource = (s.cigarSource && s.cigarSource !== 'humidor') ? s.cigarSource : 'purchased';
+        document.getElementById('smokeSourceFrom').value = s.cigarSourceFrom || '';
+      }
+      updateSmokeSourceFields();
+      document.getElementById('smokeDeductRow').classList.add('hidden');
+      document.getElementById('smokeDate').value = s.date || localToday();
+      document.getElementById('smokeRating').value = s.rating ?? '';
+      document.getElementById('smokePairing').value = s.pairing || '';
+      document.getElementById('smokeNotes').value = s.notes || '';
+      document.getElementById('smokeLocationName').value = s.locationName || '';
+      document.getElementById('smokeAddress').value = s.address || '';
+      document.getElementById('smokeLat').value = s.lat ?? '';
+      document.getElementById('smokeLng').value = s.lng ?? '';
+      document.getElementById('smokeAtmoNotes').value = s.atmosphereNotes || '';
+      selectedSmokeFlavors = [...(s.flavorTags || [])];
+      smokeAtmoRating = Number(s.atmosphereRating) || 0;
+      document.getElementById('logSmokeTitle').textContent = 'Edit Smoke';
+      document.getElementById('logSmokeSubmitBtn').textContent = 'Save Changes';
+    }
+
+    function editSmokeSession(id) {
+      openLogSmokeModal(null, null, id);
+    }
+
+    // ---------- Full Journal & My Places ----------
+    let journalTab = 'smokes';
+    let journalSort = 'newest';
+    let journalPlaceSort = 'visits';
+    let journalFlavor = '';
+    let journalSearch = '';
+
+    function openJournalModal(tab = 'smokes') {
+      journalTab = tab;
+      renderJournal();
+      openModal('journalModal');
+    }
+
+    function setJournalTab(tab) {
+      journalTab = tab;
+      renderJournal();
+    }
+
+    function placeKey(s) {
+      return String(s.locationName || 'Smoke Spot').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function buildPlaces() {
+      const map = new Map();
+      (state.smokeSessions || []).forEach(s => {
+        const k = placeKey(s);
+        if (!map.has(k)) map.set(k, { key: k, name: s.locationName || 'Smoke Spot', sessions: [] });
+        map.get(k).sessions.push(s);
+      });
+      return [...map.values()].map(p => {
+        p.sessions.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        const latest = p.sessions[0];
+        const avg = arr => arr.length ? arr.reduce((x, y) => x + y, 0) / arr.length : null;
+        const atmo = p.sessions.map(s => Number(s.atmosphereRating)).filter(n => n > 0);
+        const rate = p.sessions.map(s => Number(s.rating)).filter(n => n > 0);
+        return {
+          ...p,
+          name: latest.locationName || p.name,
+          address: (p.sessions.find(s => s.address) || {}).address || '',
+          visits: p.sessions.length,
+          lastDate: latest.date || '',
+          avgAtmo: avg(atmo),
+          avgRating: avg(rate),
+          latestAtmoNote: (p.sessions.find(s => s.atmosphereNotes) || {}).atmosphereNotes || '',
+          cigars: [...new Set(p.sessions.map(s => s.cigarLabel).filter(Boolean))],
+          latestId: latest.id,
+        };
+      });
+    }
+
+    function journalTabClass(on) {
+      return 'px-3.5 py-1.5 rounded-xl text-xs font-semibold border ' + (on
+        ? 'border-gold/60 bg-gold/15 text-gold-light'
+        : 'border-loungeBorder bg-obsidian text-[#b5aaa0] hover:text-white');
+    }
+
+    function renderJournal() {
+      const sessions = state.smokeSessions || [];
+      const places = buildPlaces();
+      const tabS = document.getElementById('journalTabSmokes');
+      const tabP = document.getElementById('journalTabPlaces');
+      tabS.className = journalTabClass(journalTab === 'smokes');
+      tabP.className = journalTabClass(journalTab === 'places');
+      tabS.textContent = `Smokes (${sessions.length})`;
+      tabP.textContent = `My Places (${places.length})`;
+      tabS.setAttribute('aria-selected', journalTab === 'smokes');
+      tabP.setAttribute('aria-selected', journalTab === 'places');
+
+      const controls = document.getElementById('journalControls');
+      const inputCls = 'w-full px-3 py-2 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold';
+      const opt = (v, label, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${label}</option>`;
+
+      if (journalTab === 'smokes') {
+        const flavors = [...new Set(sessions.flatMap(s => (s.flavorTags || []).map(normFlavor)))].sort();
+        controls.innerHTML = `
+          <input type="search" placeholder="Search cigar, place, notes…" value="${escapeHtml(journalSearch)}" oninput="journalSearch=this.value; renderJournalBody()" class="sm:col-span-5 ${inputCls}" />
+          <select onchange="journalSort=this.value; renderJournalBody()" class="sm:col-span-4 ${inputCls}" aria-label="Sort smokes">
+            ${opt('newest', 'Newest first', journalSort)}${opt('oldest', 'Oldest first', journalSort)}
+            ${opt('rating', 'Highest rating', journalSort)}${opt('atmo', 'Best atmosphere', journalSort)}
+            ${opt('place', 'Location A–Z', journalSort)}${opt('cigar', 'Cigar A–Z', journalSort)}
+          </select>
+          <select onchange="journalFlavor=this.value; renderJournalBody()" class="sm:col-span-3 ${inputCls}" aria-label="Filter by flavor">
+            <option value="">All flavors</option>
+            ${flavors.map(f => opt(f, escapeHtml(f), journalFlavor)).join('')}
+          </select>`;
+      } else {
+        controls.innerHTML = `
+          <input type="search" placeholder="Search places…" value="${escapeHtml(journalSearch)}" oninput="journalSearch=this.value; renderJournalBody()" class="sm:col-span-7 ${inputCls}" />
+          <select onchange="journalPlaceSort=this.value; renderJournalBody()" class="sm:col-span-5 ${inputCls}" aria-label="Sort places">
+            ${opt('visits', 'Most visited', journalPlaceSort)}${opt('atmo', 'Best atmosphere', journalPlaceSort)}
+            ${opt('recent', 'Most recent visit', journalPlaceSort)}${opt('rating', 'Best cigar ratings', journalPlaceSort)}
+            ${opt('name', 'Name A–Z', journalPlaceSort)}
+          </select>`;
+      }
+      renderJournalBody();
+    }
+
+    function renderJournalBody() {
+      const body = document.getElementById('journalBody');
+      const q = journalSearch.trim().toLowerCase();
+      const num = v => Number(v) || 0;
+
+      if (journalTab === 'smokes') {
+        let list = [...(state.smokeSessions || [])];
+        if (journalFlavor) list = list.filter(s => (s.flavorTags || []).some(f => normFlavor(f) === journalFlavor));
+        if (q) list = list.filter(s => [s.cigarLabel, s.locationName, s.address, s.notes, s.atmosphereNotes, s.pairing, (s.flavorTags || []).join(' ')]
+          .join(' ').toLowerCase().includes(q));
+        const byDate = (a, b) => String(b.date).localeCompare(String(a.date));
+        const sorters = {
+          newest: byDate,
+          oldest: (a, b) => -byDate(a, b),
+          rating: (a, b) => num(b.rating) - num(a.rating) || byDate(a, b),
+          atmo: (a, b) => num(b.atmosphereRating) - num(a.atmosphereRating) || byDate(a, b),
+          place: (a, b) => String(a.locationName).localeCompare(String(b.locationName)) || byDate(a, b),
+          cigar: (a, b) => String(a.cigarLabel).localeCompare(String(b.cigarLabel)) || byDate(a, b),
+        };
+        list.sort(sorters[journalSort] || byDate);
+        if (!list.length) {
+          body.innerHTML = `<div class="text-xs text-[#8f8478] text-center py-12">${(state.smokeSessions || []).length ? 'No smokes match that search or filter.' : 'No smokes logged yet. Tap <strong>Log a Smoke</strong> to start your journal.'}</div>`;
+          return;
+        }
+        body.innerHTML = list.map(s => `
+          <div class="rounded-xl bg-obsidian border border-loungeBorder p-3.5 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-serif text-sm font-bold text-[#faf6f0] leading-snug">${escapeHtml(s.cigarLabel)}</div>
+                <div class="text-[11px] text-[#9b9084]">📍 ${escapeHtml(s.locationName)}${s.address ? ` · ${escapeHtml(s.address)}` : ''}</div>
+              </div>
+              <div class="shrink-0 text-right">
+                <div class="text-[11px] font-semibold text-gold-light">★ ${num(s.rating).toFixed(1)}</div>
+                <div class="text-[10px] text-[#7c7267]">${escapeHtml(s.date)}</div>
+              </div>
+            </div>
+            ${s.atmosphereRating || s.atmosphereNotes ? `<div class="text-[11px] text-[#d9cfc3]"><span class="text-gold">${starsText(s.atmosphereRating)}</span>${s.atmosphereRating ? ' <span class="text-[#7c7267]">atmosphere</span>' : '<span class="text-[#7c7267]">Atmosphere</span>'}${s.atmosphereNotes ? ` — ${escapeHtml(s.atmosphereNotes)}` : ''}</div>` : ''}
+            ${(s.flavorTags || []).length ? `<div class="flex flex-wrap gap-1">${s.flavorTags.map(f => `<span class="px-1.5 py-0.5 rounded bg-gold/10 border border-gold/25 text-[10px] text-gold-light">${escapeHtml(f)}</span>`).join('')}</div>` : ''}
+            ${smokeSourceBadgeHtml(s)}
+            ${s.pairing ? `<div class="text-[11px] text-amber-200/80">🥃 ${escapeHtml(s.pairing)}</div>` : ''}
+            ${s.notes ? `<p class="text-[11px] text-[#8f8478]">${escapeHtml(s.notes)}</p>` : ''}
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button type="button" onclick="editSmokeSession('${s.id}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-[#e7dfd5]">Edit</button>
+              <button type="button" onclick="showSmokeOnMap('${s.id}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-[#e7dfd5]">Show on map</button>
+              ${isSessionOnWishlist(s)
+                ? `<span class="text-[11px] font-semibold text-rose-300">♥ On Wish List</span>`
+                : `<button type="button" onclick="addSessionToWishlist('${s.id}'); renderJournalBody()" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-rose-400/10 hover:bg-rose-400/20 border border-rose-300/30 text-rose-200">♡ Wish List</button>`}
+            </div>
+          </div>`).join('');
+        return;
+      }
+
+      let places = buildPlaces();
+      if (q) places = places.filter(p => [p.name, p.address, p.latestAtmoNote, p.cigars.join(' ')].join(' ').toLowerCase().includes(q));
+      const psort = {
+        visits: (a, b) => b.visits - a.visits || String(b.lastDate).localeCompare(String(a.lastDate)),
+        atmo: (a, b) => num(b.avgAtmo) - num(a.avgAtmo) || b.visits - a.visits,
+        recent: (a, b) => String(b.lastDate).localeCompare(String(a.lastDate)),
+        rating: (a, b) => num(b.avgRating) - num(a.avgRating) || b.visits - a.visits,
+        name: (a, b) => a.name.localeCompare(b.name),
+      };
+      places.sort(psort[journalPlaceSort] || psort.visits);
+      if (!places.length) {
+        body.innerHTML = `<div class="text-xs text-[#8f8478] text-center py-12">${(state.smokeSessions || []).length ? 'No places match that search.' : 'Places you log smokes at will show up here.'}</div>`;
+        return;
+      }
+      body.innerHTML = places.map(p => `
+        <div class="rounded-xl bg-obsidian border border-loungeBorder p-3.5 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-serif text-base font-bold text-[#faf6f0] leading-snug">📍 ${escapeHtml(p.name)}</div>
+              ${p.address ? `<div class="text-[11px] text-[#9b9084]">${escapeHtml(p.address)}</div>` : ''}
+            </div>
+            <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold-light">${p.visits} visit${p.visits === 1 ? '' : 's'}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-lg bg-charcoal border border-loungeBorder py-1.5"><div class="text-[10px] uppercase tracking-wider text-[#7c7267]">Atmosphere</div><div class="text-xs font-semibold text-gold">${p.avgAtmo ? `${starsText(p.avgAtmo)}` : '<span class="text-[#7c7267]">—</span>'}</div></div>
+            <div class="rounded-lg bg-charcoal border border-loungeBorder py-1.5"><div class="text-[10px] uppercase tracking-wider text-[#7c7267]">Avg cigar</div><div class="text-xs font-semibold text-gold-light">${p.avgRating ? '★ ' + p.avgRating.toFixed(1) : '—'}</div></div>
+            <div class="rounded-lg bg-charcoal border border-loungeBorder py-1.5"><div class="text-[10px] uppercase tracking-wider text-[#7c7267]">Last visit</div><div class="text-xs font-semibold text-[#e7dfd5]">${escapeHtml(p.lastDate || '—')}</div></div>
+          </div>
+          ${p.latestAtmoNote ? `<p class="text-[11px] text-[#d9cfc3]">“${escapeHtml(p.latestAtmoNote)}”</p>` : ''}
+          <div class="text-[11px] text-[#9b9084]"><span class="text-[#7c7267]">Smoked here:</span> ${p.cigars.map(escapeHtml).join(', ')}</div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="showSmokeOnMap('${p.latestId}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-[#e7dfd5]">Show on map</button>
+            <button type="button" onclick="journalTab='smokes'; journalSearch=decodeURIComponent('${encodeURIComponent(p.name)}'); renderJournal()" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-[#e7dfd5]">See all smokes here</button>
+            <button type="button" onclick="logSmokeAtPlace('${p.latestId}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light">Log a smoke here</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function showSmokeOnMap(sessionId) {
+      closeModal('journalModal');
+      document.getElementById('smokeMapSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => focusSmokePin(sessionId), 350);
+    }
+
+    function logSmokeAtPlace(sessionId) {
+      const s = (state.smokeSessions || []).find(x => x.id === sessionId);
+      if (!s) return;
+      closeModal('journalModal');
+      openLogSmokeModal(null, { lat: s.lat, lng: s.lng, locationName: s.locationName, address: s.address });
     }
 
     // ---------- Cigars smoked that were not in the humidor ----------
@@ -2940,6 +3342,8 @@
             : 'border-loungeBorder bg-charcoal text-[#b8aea2] hover:text-white'}">${x.icon} ${x.label}</button>`).join('');
       document.getElementById('smokeSourceFromLabel').textContent = src.fromLabel;
       document.getElementById('smokeSourceFrom').placeholder = src.fromPlaceholder;
+      if (editingSmokeId) document.getElementById('smokeDeductRow').classList.add('hidden');
+      renderSmokeFlavorChips();
     }
 
     function pickSmokeSource(id) {
@@ -3096,6 +3500,116 @@
       showToast('Fill in the rest and save. It comes off your Wish List once added.', 'gold');
     }
     let pendingWishToHumidorId = null;
+
+    // ---------- Phone alerts (web push) ----------
+    function pushSupported() {
+      return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    }
+
+    function urlB64ToUint8(b64) {
+      const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+      const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+      return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+    }
+
+    async function getPushRegistration() {
+      return navigator.serviceWorker.register('/sw.js');
+    }
+
+    async function refreshAlertsStatus() {
+      const el = document.getElementById('alertsStatus');
+      const show = (on) => {
+        document.getElementById('alertsEnableBtn').classList.toggle('hidden', on);
+        ['alertsTestBtn', 'alertsCheckBtn', 'alertsDisableBtn'].forEach(id => document.getElementById(id).classList.toggle('hidden', !on));
+      };
+      if (!pushSupported()) {
+        el.innerHTML = 'This browser can\'t receive notifications. On Android, open Humidor Vault in <strong>Chrome</strong>.';
+        show(false); document.getElementById('alertsEnableBtn').classList.add('hidden');
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        el.innerHTML = '<span class="text-amber-200">Notifications are blocked for this site.</span> In Chrome, tap the icon left of the address, then <strong>Permissions → Notifications → Allow</strong>, and come back here.';
+        show(false);
+        return;
+      }
+      try {
+        const info = await callFunction('push-alerts', { method: 'GET' }).catch(() => ({}));
+        if (info && info.ready === false) {
+          el.innerHTML = '<span class="text-amber-200 font-semibold">One setup step left.</span> Add the <span class="font-mono">HV_CRON_SECRET</span> setting in Netlify (Claude gave you the value in chat), then come back here.';
+          show(false); document.getElementById('alertsEnableBtn').classList.add('hidden');
+          return;
+        }
+        const reg = await getPushRegistration();
+        const sub = await reg.pushManager.getSubscription();
+        if (sub && Notification.permission === 'granted') {
+          el.innerHTML = '<span class="text-emerald-300 font-semibold">● Alerts are on for this device.</span> Use the buttons below to test.';
+          show(true);
+        } else {
+          el.textContent = 'Alerts are off on this device.';
+          show(false);
+        }
+      } catch (err) {
+        el.textContent = 'Could not check alert status: ' + err.message;
+        show(false);
+      }
+    }
+
+    function openAlertsModal() {
+      openModal('alertsModal');
+      refreshAlertsStatus();
+    }
+
+    async function enablePhoneAlerts() {
+      const btn = document.getElementById('alertsEnableBtn');
+      btn.disabled = true;
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') { await refreshAlertsStatus(); return; }
+        const { publicKey } = await callFunction('push-alerts', { method: 'GET' });
+        if (!publicKey) throw new Error('Alerts are not set up on the server yet.');
+        const reg = await getPushRegistration();
+        await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(publicKey) });
+        await hvSavePushSubscription(sub);
+        showToast('Phone alerts are on for this device.', 'success');
+        await refreshAlertsStatus();
+        runAlertAction('test');
+      } catch (err) {
+        showToast('Could not turn on alerts: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function disablePhoneAlerts() {
+      try {
+        const reg = await getPushRegistration();
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          await hvDeletePushSubscription(sub.endpoint).catch(() => {});
+          await sub.unsubscribe();
+        }
+        showToast('Phone alerts turned off for this device.', 'warn');
+      } catch (err) {
+        showToast('Could not turn off alerts: ' + err.message, 'error');
+      }
+      refreshAlertsStatus();
+    }
+
+    async function runAlertAction(action) {
+      const btn = document.getElementById(action === 'check' ? 'alertsCheckBtn' : 'alertsTestBtn');
+      btn.disabled = true;
+      try {
+        const res = await callFunction('push-alerts', { body: { action } });
+        showToast(action === 'check' ? 'Checked your sensors. The result is on its way to your phone.' : 'Test alert sent. It should pop up in a few seconds.', 'success');
+        return res;
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
 
     function deleteSmokeSession(sessionId) {
       state.smokeSessions = (state.smokeSessions || []).filter(s => s.id !== sessionId);

@@ -27,7 +27,7 @@
     },
     smokeSessions: {
       table: 'hv_smoke_sessions',
-      cols: ['id', 'cigarId', 'cigarLabel', 'cigarSource', 'cigarSourceFrom', 'date', 'locationName', 'address', 'lat', 'lng', 'rating', 'pairing', 'notes'],
+      cols: ['id', 'cigarId', 'cigarLabel', 'cigarSource', 'cigarSourceFrom', 'date', 'locationName', 'address', 'lat', 'lng', 'rating', 'pairing', 'notes', 'atmosphereRating', 'atmosphereNotes', 'flavorTags'],
     },
     wishlist: {
       table: 'hv_wishlist',
@@ -55,6 +55,7 @@
       if (c === 'quantity') v = Math.max(0, Math.round(Number(v) || 0));
       if (c === 'isGrail') v = Boolean(v);
       if (c === 'flavorTags') v = Array.isArray(v) ? v : [];
+      if (c === 'atmosphereRating' && (v === '' || v === 0)) v = null;
       if ((c === 'history' || c === 'alarms') && !Array.isArray(v)) v = [];
       row[snake(c)] = v;
     }
@@ -67,13 +68,13 @@
       let v = row[snake(c)];
       if (v === null || v === undefined) {
         v = ['brand', 'name', 'imageUrl', 'tastingNotes', 'pairing', 'notes', 'wrapper', 'binder', 'filler',
-          'manufacturer', 'origin', 'vitola', 'goveeSku', 'goveeDeviceId', 'locationName', 'cigarLabel', 'cigarSource', 'cigarSourceFrom'].includes(c) ? '' : null;
+          'manufacturer', 'origin', 'vitola', 'goveeSku', 'goveeDeviceId', 'locationName', 'cigarLabel', 'cigarSource', 'cigarSourceFrom', 'atmosphereNotes'].includes(c) ? '' : null;
       }
       obj[c] = v;
     }
     // numeric columns come back as numbers already except numeric -> could be string in some drivers
     ['targetRh', 'targetTemp', 'minRh', 'maxRh', 'minTemp', 'maxTemp', 'currentRh', 'currentTemp', 'length',
-      'ringGauge', 'retailPrice', 'pricePaid', 'rating', 'lat', 'lng'].forEach(k => {
+      'ringGauge', 'retailPrice', 'pricePaid', 'rating', 'lat', 'lng', 'atmosphereRating'].forEach(k => {
       if (k in obj && obj[k] !== null) obj[k] = Number(obj[k]);
     });
     return obj;
@@ -361,6 +362,20 @@
       throw err;
     }
     return json;
+  };
+
+  // ---------- phone alerts (web push subscriptions) ----------
+  window.hvSavePushSubscription = async function (sub) {
+    const j = sub.toJSON();
+    const { error } = await sb.from('hv_push_subscriptions').upsert({
+      user_id: currentUser.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth,
+      user_agent: navigator.userAgent.slice(0, 200),
+    }, { onConflict: 'user_id,endpoint' });
+    if (error) throw error;
+  };
+  window.hvDeletePushSubscription = async function (endpoint) {
+    const { error } = await sb.from('hv_push_subscriptions').delete().eq('user_id', currentUser.id).eq('endpoint', endpoint);
+    if (error) throw error;
   };
 
   // ---------- first run ----------

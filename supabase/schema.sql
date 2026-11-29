@@ -127,3 +127,14 @@ create policy "hv photos update own" on storage.objects for update to authentica
   using (bucket_id = 'cigar-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "hv photos delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'cigar-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ---------------------------------------------------------------------------
+-- Added Nov 2026 (applied as migrations hv_smoke_atmosphere_flavors, hv_push_alerts)
+--   hv_smoke_sessions: atmosphere_rating numeric, atmosphere_notes text, flavor_tags text[]
+--   hv_humidors: alert_state text ('ok' | 'drift'), written only by the daily drift check
+--   hv_push_subscriptions: one row per phone/browser that turned on alerts (RLS: own rows)
+--   hv_private_config: locked table (no grants) holding the scheduler secret hash and the
+--     notification private key; read only through security-definer functions
+--     hv_cron_snapshot / hv_cron_set_alert_state / hv_cron_drop_subscription / hv_cron_vapid,
+--     which all require the HV_CRON_SECRET value set in Netlify.
+-- ---------------------------------------------------------------------------
