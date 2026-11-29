@@ -2062,7 +2062,7 @@
                   <h3 class="font-serif text-lg font-bold text-[#faf6f0]">${escapeHtml(h.name)}</h3>
                   <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-obsidian border border-loungeBorder text-[#9b9084]">${escapeHtml(h.type || 'Humidor')}</span>
                 </div>
-                <p class="text-xs text-[#8f8478] mt-0.5">${stickCount} sticks • Sensor ${escapeHtml(h.goveeSku || 'H5179')}</p>
+                <p class="text-xs text-[#8f8478] mt-0.5">${stickCount} sticks • Sensor ${escapeHtml(h.goveeSku || 'H5179')}${h.alertsEnabled === false ? ' • <span class="text-[#b8aea2]">🔕 Alerts off</span>' : ''}</p>
               </div>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
                 optimal
@@ -3776,6 +3776,18 @@
             </div>
           </div>
 
+          <label class="flex items-center justify-between gap-3 rounded-xl bg-obsidian border border-loungeBorder px-4 py-3 cursor-pointer select-none">
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold text-[#f3efe9]">Drift alerts for this humidor</span>
+              <span class="block text-[11px] text-[#8f8478]">Turn off for a travel or storage humidor you don't want phone alerts about. The Drift Alert badge still shows in the app.</span>
+            </span>
+            <span class="relative inline-flex shrink-0">
+              <input id="setupAlertsEnabled" type="checkbox" class="peer sr-only" ${h.alertsEnabled !== false ? 'checked' : ''} />
+              <span class="w-11 h-6 rounded-full bg-[#3a332c] peer-checked:bg-emerald-500 transition-colors"></span>
+              <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform peer-checked:translate-x-5"></span>
+            </span>
+          </label>
+
           <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div class="flex items-center gap-3 text-[11px] text-[#9b9084]">
               <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded bg-emerald-500/40 border border-emerald-400/60"></span>Recommended</span>
@@ -3833,6 +3845,8 @@
       h.maxTemp = Number(document.getElementById('sliderMaxTemp').value);
       h.targetRh = Math.round((h.minRh + h.maxRh) / 2);
       h.targetTemp = Math.round((h.minTemp + h.maxTemp) / 2);
+      const alertsEl = document.getElementById('setupAlertsEnabled');
+      if (alertsEl) h.alertsEnabled = alertsEl.checked;
       saveState();
       renderAll();
       renderClimateModal();

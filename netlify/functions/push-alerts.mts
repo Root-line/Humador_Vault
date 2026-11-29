@@ -24,14 +24,15 @@ export default async (req: Request, _context: Context) => {
       const apiKey = Netlify.env.get("GOVEE_API_KEY")
       if (!apiKey) return Response.json({ error: "GOVEE_API_KEY is not set." }, { status: 503 })
       const humidors: Humidor[] = await selectAsUser("hv_humidors",
-        "select=user_id,id,name,min_rh,max_rh,min_temp,max_temp,govee_sku,govee_device_id&govee_device_id=neq.&order=sort_order", authHeader)
+        "select=user_id,id,name,min_rh,max_rh,min_temp,max_temp,govee_sku,govee_device_id,alerts_enabled&govee_device_id=neq.&order=sort_order", authHeader)
       const lines: string[] = []
       let drifting = 0
       for (const h of humidors) {
         if (!h.govee_device_id) continue
         const r = evaluate(h, await readGovee(apiKey, h.govee_sku || "H5179", h.govee_device_id))
-        if (r.state === "drift") drifting++
-        lines.push(r.summary)
+        const muted = (h as Humidor & { alerts_enabled?: boolean }).alerts_enabled === false
+        if (r.state === "drift" && !muted) drifting++
+        lines.push(muted ? `${r.summary} (alerts off)` : r.summary)
       }
       const res = await sendPush(subs, {
         title: drifting ? `Drift Alert: ${drifting} humidor${drifting === 1 ? "" : "s"} out of range` : "All humidors optimal",

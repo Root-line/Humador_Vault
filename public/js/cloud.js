@@ -17,7 +17,7 @@
     humidors: {
       table: 'hv_humidors',
       cols: ['id', 'name', 'type', 'targetRh', 'targetTemp', 'minRh', 'maxRh', 'minTemp', 'maxTemp',
-        'currentRh', 'currentTemp', 'goveeSku', 'goveeDeviceId', 'lastUpdated', 'history', 'alarms'],
+        'currentRh', 'currentTemp', 'goveeSku', 'goveeDeviceId', 'lastUpdated', 'history', 'alarms', 'alertsEnabled'],
     },
     cigars: {
       table: 'hv_cigars',
@@ -54,6 +54,7 @@
       if (typeof v === 'number' && !Number.isFinite(v)) v = null;
       if (c === 'quantity') v = Math.max(0, Math.round(Number(v) || 0));
       if (c === 'isGrail') v = Boolean(v);
+      if (c === 'alertsEnabled') v = v !== false;
       if (c === 'flavorTags') v = Array.isArray(v) ? v : [];
       if (c === 'atmosphereRating' && (v === '' || v === 0)) v = null;
       if ((c === 'history' || c === 'alarms') && !Array.isArray(v)) v = [];
