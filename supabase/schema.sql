@@ -45,6 +45,8 @@ create table if not exists public.hv_smoke_sessions (
   id text not null,
   cigar_id text,
   cigar_label text,
+  cigar_source text,       -- humidor | purchased | gifted | shared | other
+  cigar_source_from text,  -- shop, lounge or person
   date date,
   location_name text,
   address text,
@@ -52,6 +54,20 @@ create table if not exists public.hv_smoke_sessions (
   rating numeric,
   pairing text,
   notes text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+
+create table if not exists public.hv_wishlist (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  id text not null,
+  brand text, name text, vitola text,
+  notes text,
+  rating numeric,
+  source_session_id text,
+  date_added date,
   sort_order integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -66,7 +82,7 @@ language plpgsql set search_path = '' as $$
 begin new.updated_at = now(); return new; end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['hv_humidors','hv_cigars','hv_smoke_sessions'] loop
+  foreach t in array array['hv_humidors','hv_cigars','hv_smoke_sessions','hv_wishlist'] loop
     execute format('drop trigger if exists %I_touch on public.%I', t, t);
     execute format('create trigger %I_touch before update on public.%I for each row execute function public.hv_touch_updated_at()', t, t);
   end loop;
@@ -76,9 +92,10 @@ end $$;
 alter table public.hv_humidors enable row level security;
 alter table public.hv_cigars enable row level security;
 alter table public.hv_smoke_sessions enable row level security;
+alter table public.hv_wishlist enable row level security;
 
 do $$ declare t text; begin
-  foreach t in array array['hv_humidors','hv_cigars','hv_smoke_sessions'] loop
+  foreach t in array array['hv_humidors','hv_cigars','hv_smoke_sessions','hv_wishlist'] loop
     execute format('drop policy if exists "own rows select" on public.%I', t);
     execute format('drop policy if exists "own rows insert" on public.%I', t);
     execute format('drop policy if exists "own rows update" on public.%I', t);

@@ -230,6 +230,12 @@
           <span>Log a Smoke</span>
         </button>
 
+        <button onclick="openWishlistModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-medium text-[#e7dfd5] transition-colors" title="Wish List">
+          <svg class="w-4 h-4 text-rose-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+          <span>Wish List</span>
+          <span id="wishlistCountBadge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-400/20 text-rose-200"></span>
+        </button>
+
         <button onclick="openAddCigarModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] hover:from-gold-light hover:to-gold text-[#14110e] font-semibold text-sm shadow-lg shadow-gold/15 transition-all active:scale-[0.98]">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
           <span>Add Cigar</span>
@@ -562,10 +568,38 @@
       <form id="logSmokeForm" onsubmit="submitSmokeSession(event)" class="p-5 sm:p-6 max-h-[82vh] overflow-y-auto space-y-4">
         <div>
           <label class="block text-xs font-medium text-[#a79c90] mb-1">Cigar Smoked *</label>
-          <select id="smokeCigarSelect" required class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold"></select>
+          <select id="smokeCigarSelect" required onchange="updateSmokeSourceFields()" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold"></select>
         </div>
 
-        <div class="flex items-center justify-between rounded-xl bg-obsidian border border-loungeBorder px-3.5 py-2.5">
+        <div id="smokeOutsideBox" class="hidden rounded-xl bg-obsidian border border-amber-500/30 p-3.5 space-y-3">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-200">Not from my humidor</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="smokeOutsideBrand" class="block text-[11px] font-medium text-[#a79c90] mb-1">Brand *</label>
+              <input id="smokeOutsideBrand" type="text" maxlength="80" placeholder="e.g., Padrón" class="w-full px-3 py-2 rounded-xl bg-charcoal border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+            </div>
+            <div>
+              <label for="smokeOutsideName" class="block text-[11px] font-medium text-[#a79c90] mb-1">Cigar name *</label>
+              <input id="smokeOutsideName" type="text" maxlength="120" placeholder="e.g., 1964 Anniversary Maduro" class="w-full px-3 py-2 rounded-xl bg-charcoal border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+            </div>
+          </div>
+          <div>
+            <span class="block text-[11px] font-medium text-[#a79c90] mb-1.5">How did you get it?</span>
+            <div id="smokeSourceChips" class="flex flex-wrap gap-1.5">
+            </div>
+          </div>
+          <div>
+            <label for="smokeSourceFrom" id="smokeSourceFromLabel" class="block text-[11px] font-medium text-[#a79c90] mb-1">Where from?</label>
+            <input id="smokeSourceFrom" type="text" maxlength="120" placeholder="Shop, lounge or person (optional)" class="w-full px-3 py-2 rounded-xl bg-charcoal border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2.5 cursor-pointer select-none rounded-xl bg-obsidian border border-loungeBorder px-3.5 py-2.5">
+          <input id="smokeAddWishlist" type="checkbox" class="w-4 h-4 rounded accent-[#d4a359]" />
+          <span class="text-xs font-medium text-[#e7dfd5]">♡ Add this cigar to my Wish List</span>
+        </label>
+
+        <div id="smokeDeductRow" class="flex items-center justify-between rounded-xl bg-obsidian border border-loungeBorder px-3.5 py-2.5">
           <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
             <input id="smokeDeductQty" type="checkbox" checked class="w-4 h-4 rounded accent-[#d4a359]" />
             <span class="text-xs font-medium text-[#e7dfd5]">Deduct 1 stick from my humidor inventory</span>
@@ -1005,9 +1039,38 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: WISH LIST ==================== -->
+  <div id="wishlistModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-lg rounded-3xl bg-charcoal border border-loungeBorder shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh] max-h-[92dvh]">
+      <div class="px-6 py-4 border-b border-loungeBorder flex items-center justify-between bg-[#141210] shrink-0">
+        <div>
+          <span class="text-[11px] uppercase tracking-[0.16em] font-semibold text-rose-300">Cigars to find</span>
+          <h3 class="font-serif text-xl font-bold text-[#faf6f0] leading-tight">Wish List</h3>
+        </div>
+        <button onclick="closeModal('wishlistModal')" class="p-2 rounded-xl hover:bg-charcoalLight text-[#9b9084] hover:text-white" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0">
+        <form onsubmit="submitWishlistItem(event)" class="rounded-xl bg-obsidian border border-loungeBorder p-3.5 space-y-2.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-[#c7bdb2]">Add a cigar</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="wishBrand" required type="text" maxlength="80" placeholder="Brand *" class="px-3 py-2 rounded-xl bg-charcoal border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+            <input id="wishName" required type="text" maxlength="120" placeholder="Cigar name *" class="px-3 py-2 rounded-xl bg-charcoal border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+          </div>
+          <input id="wishNotes" type="text" maxlength="200" placeholder="Notes: vitola, where to buy, who recommended it…" class="w-full px-3 py-2 rounded-xl bg-charcoal border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+          <div class="flex justify-end">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-rose-400/20 hover:bg-rose-400/30 border border-rose-300/40 text-rose-100 text-sm font-semibold">Add to Wish List</button>
+          </div>
+        </form>
+        <div id="wishlistItems" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: GOVEE API CONFIG ==================== -->
-  <div id="goveeModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
-    <div class="w-full max-w-lg rounded-3xl bg-charcoal border border-loungeBorder shadow-2xl overflow-hidden">
+  <div id="goveeModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-lg rounded-3xl bg-charcoal border border-loungeBorder shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh] max-h-[92dvh]">
       <div class="px-6 py-4 border-b border-loungeBorder flex items-center justify-between bg-[#141210]">
         <div>
           <h3 class="font-serif text-lg font-bold text-[#faf6f0]">Govee Sensor API Configuration</h3>
@@ -1018,7 +1081,8 @@
         </button>
       </div>
 
-      <form onsubmit="saveGoveeConfig(event)" class="p-6 space-y-4">
+      <form onsubmit="saveGoveeConfig(event)" class="flex flex-col min-h-0 flex-1">
+        <div class="p-5 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0">
         <div class="rounded-xl bg-obsidian border border-loungeBorder p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-medium text-[#a79c90]">Govee API key</span>
@@ -1031,10 +1095,11 @@
 
         <div class="space-y-2.5">
           <label class="block text-xs font-medium text-[#a79c90]">Humidor Sensor Mappings</label>
-          <div id="goveeMappingList" class="space-y-2.5 max-h-56 overflow-y-auto pr-1"></div>
+          <div id="goveeMappingList" class="space-y-2.5"></div>
+        </div>
         </div>
 
-        <div class="flex justify-end gap-2 pt-2">
+        <div class="flex justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-loungeBorder bg-[#141210] shrink-0">
           <button type="button" onclick="closeModal('goveeModal')" class="px-4 py-2 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#b8aea2]">Cancel</button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0b140e] font-semibold text-sm">Save &amp; Sync</button>
         </div>
@@ -1043,8 +1108,8 @@
   </div>
 
   <!-- ==================== MODAL: ADD HUMIDOR ==================== -->
-  <div id="addHumidorModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-3xl bg-charcoal border border-loungeBorder shadow-2xl overflow-hidden">
+  <div id="addHumidorModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md rounded-3xl bg-charcoal border border-loungeBorder shadow-2xl overflow-hidden my-auto">
       <div class="px-6 py-4 border-b border-loungeBorder flex items-center justify-between bg-[#141210]">
         <h3 class="font-serif text-lg font-bold text-[#faf6f0]">Add New Humidor</h3>
         <button onclick="closeModal('addHumidorModal')" class="p-2 rounded-xl hover:bg-charcoalLight text-[#9b9084] hover:text-white">
@@ -1632,7 +1697,7 @@
       };
     }
 
-    let state = { activeHumidorId: 'ALL', grailOnly: false, humidors: [], cigars: [], smokeSessions: [] };
+    let state = { activeHumidorId: 'ALL', grailOnly: false, humidors: [], cigars: [], smokeSessions: [], wishlist: [] };
     let goveeConfigured = null; // null = unknown, true/false from /.netlify/functions/govee
     let pendingAddPhotoBase64 = null;
     let deleteConfirmArmed = false;
@@ -1799,6 +1864,7 @@
       renderHumidorTabs();
       renderInventory();
       renderSmokeJournal();
+      renderWishlistBadge();
       if (activeHumidorScreenId) {
         renderHumidorScreen();
       }
@@ -2542,9 +2608,13 @@
                 <span class="truncate">📍 ${escapeHtml(s.locationName)}${s.address ? ` <span class="text-[#7c7267]">· ${escapeHtml(s.address)}</span>` : ''}</span>
                 <span class="shrink-0">${escapeHtml(s.date)}</span>
               </div>
+              ${smokeSourceBadgeHtml(s)}
               ${s.pairing ? `<div class="text-[11px] text-amber-200/80">🥃 Paired with ${escapeHtml(s.pairing)}</div>` : ''}
               ${s.notes ? `<p class="text-[11px] text-[#8f8478] line-clamp-2">${escapeHtml(s.notes)}</p>` : ''}
-              <div class="flex justify-end pt-0.5" onclick="event.stopPropagation()">
+              <div class="flex items-center justify-between gap-2 pt-0.5" onclick="event.stopPropagation()">
+                ${isSessionOnWishlist(s)
+                  ? `<span class="text-[10px] font-semibold text-rose-300">♥ On Wish List</span>`
+                  : `<button type="button" onclick="addSessionToWishlist('${s.id}')" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-rose-400/10 hover:bg-rose-400/20 border border-rose-300/30 text-rose-200">♡ Add to Wish List</button>`}
                 <button type="button" onclick="deleteSmokeSession('${s.id}')" class="text-[10px] text-[#7c7267] hover:text-red-400">Remove</button>
               </div>
             </div>
@@ -2567,6 +2637,7 @@
               <div style="font-family:'Playfair Display',Georgia,serif;font-size:14px;font-weight:700;color:#faf6f0;margin-top:2px;">${escapeHtml(s.cigarLabel)}</div>
               <div style="font-size:12px;color:#e7dfd5;font-weight:600;margin-top:4px;">📍 ${escapeHtml(s.locationName)}</div>
               ${s.address ? `<div style="font-size:11px;color:#9b9084;margin-top:1px;padding-left:17px;">${escapeHtml(s.address)}</div>` : ''}
+              ${smokeSourceText(s) ? `<div style="font-size:11px;color:#fcd9a8;margin-top:3px;">${escapeHtml(smokeSourceText(s))}</div>` : ''}
               ${s.pairing ? `<div style="font-size:11px;color:#e8c17d;margin-top:3px;">🥃 ${escapeHtml(s.pairing)}</div>` : ''}
               ${s.notes ? `<div style="font-size:11px;color:#9b9084;margin-top:6px;line-height:1.4;">${escapeHtml(s.notes)}</div>` : ''}
             </div>
@@ -2600,11 +2671,19 @@
       const select = document.getElementById('smokeCigarSelect');
       select.innerHTML = state.cigars.map(c =>
         `<option value="${c.id}">${escapeHtml(c.brand)} — ${escapeHtml(c.name)} (${c.quantity} in stock)</option>`
-      ).join('') + `<option value="CUSTOM">Other / Lounge Purchase (Not in Humidor)</option>`;
+      ).join('') + `<option value="CUSTOM">Not in my humidor (purchased, gifted, shared…)</option>`;
 
       if (preselectCigarId) {
         select.value = preselectCigarId;
+      } else if (!state.cigars.length) {
+        select.value = 'CUSTOM';
       }
+      document.getElementById('smokeOutsideBrand').value = '';
+      document.getElementById('smokeOutsideName').value = '';
+      document.getElementById('smokeSourceFrom').value = '';
+      document.getElementById('smokeAddWishlist').checked = false;
+      selectedSmokeSource = 'purchased';
+      updateSmokeSourceFields();
 
       document.getElementById('smokeDate').value = localToday();
       document.getElementById('smokeRating').value = '4.8';
@@ -2776,17 +2855,34 @@
       const cigar = state.cigars.find(c => c.id === cigarId);
 
       let cigarLabel = 'Lounge Cigar';
+      let cigarSource = 'humidor';
+      let cigarSourceFrom = '';
+      let wishBrand = '', wishName = '', wishVitola = '';
       if (cigar) {
         cigarLabel = `${cigar.brand} — ${cigar.name}`;
-        if (deduct && cigar.quantity > 0) {
-          cigar.quantity = Math.max(0, Number(cigar.quantity) - 1);
+        wishBrand = cigar.brand; wishName = cigar.name; wishVitola = cigar.vitola || '';
+      } else {
+        wishBrand = document.getElementById('smokeOutsideBrand').value.trim();
+        wishName = document.getElementById('smokeOutsideName').value.trim();
+        if (!wishBrand && !wishName) {
+          showToast('Enter the brand or name of the cigar you smoked.', 'warn');
+          document.getElementById('smokeOutsideBrand').focus();
+          return;
         }
+        cigarLabel = [wishBrand, wishName].filter(Boolean).join(' — ');
+        cigarSource = selectedSmokeSource || 'purchased';
+        cigarSourceFrom = document.getElementById('smokeSourceFrom').value.trim();
+      }
+      if (cigar && deduct && cigar.quantity > 0) {
+        cigar.quantity = Math.max(0, Number(cigar.quantity) - 1);
       }
 
       const session = {
         id: 'smk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         cigarId: cigar ? cigar.id : null,
         cigarLabel,
+        cigarSource,
+        cigarSourceFrom,
         date: document.getElementById('smokeDate').value || localToday(),
         locationName: document.getElementById('smokeLocationName').value.trim() || 'Smoke Spot',
         address: document.getElementById('smokeAddress').value.trim(),
@@ -2798,12 +2894,194 @@
       };
 
       state.smokeSessions = [session, ...(state.smokeSessions || [])];
+      let wishAdded = false;
+      if (document.getElementById('smokeAddWishlist').checked) {
+        wishAdded = addToWishlist({ brand: wishBrand, name: wishName, vitola: wishVitola, rating: session.rating, sourceSessionId: session.id, notes: session.notes }, { quiet: true });
+      }
       saveState();
       closeModal('logSmokeModal');
       renderAll();
       focusSmokePin(session.id);
-      showToast(`Pinned "${cigarLabel}" to Smoke Map!`, 'success');
+      showToast(`Pinned "${cigarLabel}" to Smoke Map!${wishAdded ? ' Added to your Wish List too.' : ''}`, 'success');
     }
+
+    // ---------- Cigars smoked that were not in the humidor ----------
+    const SMOKE_SOURCES = [
+      { id: 'purchased', label: 'Purchased', icon: '🛒', fromLabel: 'Bought where?', fromPlaceholder: 'Shop or lounge (optional)' },
+      { id: 'gifted', label: 'Gifted', icon: '🎁', fromLabel: 'Gifted by', fromPlaceholder: 'Who gave it to you? (optional)' },
+      { id: 'shared', label: 'Shared by a friend', icon: '🤝', fromLabel: 'Shared by', fromPlaceholder: 'Who shared it? (optional)' },
+      { id: 'other', label: 'Other', icon: '•', fromLabel: 'Details', fromPlaceholder: 'Optional' },
+    ];
+    let selectedSmokeSource = 'purchased';
+
+    function updateSmokeSourceFields() {
+      const isOutside = document.getElementById('smokeCigarSelect').value === 'CUSTOM';
+      document.getElementById('smokeOutsideBox').classList.toggle('hidden', !isOutside);
+      document.getElementById('smokeDeductRow').classList.toggle('hidden', isOutside);
+      const src = SMOKE_SOURCES.find(x => x.id === selectedSmokeSource) || SMOKE_SOURCES[0];
+      document.getElementById('smokeSourceChips').innerHTML = SMOKE_SOURCES.map(x => `
+        <button type="button" onclick="pickSmokeSource('${x.id}')" aria-pressed="${x.id === src.id}"
+          class="px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors ${x.id === src.id
+            ? 'border-amber-400/70 bg-amber-500/20 text-amber-100'
+            : 'border-loungeBorder bg-charcoal text-[#b8aea2] hover:text-white'}">${x.icon} ${x.label}</button>`).join('');
+      document.getElementById('smokeSourceFromLabel').textContent = src.fromLabel;
+      document.getElementById('smokeSourceFrom').placeholder = src.fromPlaceholder;
+    }
+
+    function pickSmokeSource(id) {
+      selectedSmokeSource = id;
+      updateSmokeSourceFields();
+    }
+
+    function smokeSourceText(s) {
+      if (!s.cigarSource || s.cigarSource === 'humidor') return '';
+      const src = SMOKE_SOURCES.find(x => x.id === s.cigarSource);
+      if (!src) return '';
+      const from = s.cigarSourceFrom ? (s.cigarSource === 'purchased' ? ` at ${s.cigarSourceFrom}` : ` by ${s.cigarSourceFrom}`) : '';
+      return `${src.icon} ${src.label}${src.id === 'other' && s.cigarSourceFrom ? ': ' + s.cigarSourceFrom : (src.id === 'other' ? '' : from)}`;
+    }
+
+    function smokeSourceBadgeHtml(s) {
+      const t = smokeSourceText(s);
+      return t ? `<div class="text-[11px] text-amber-100/90"><span class="inline-block px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/25">${escapeHtml(t)}</span></div>` : '';
+    }
+
+    // ---------- Wish List ----------
+    function wishKey(brand, name) {
+      return `${(brand || '').trim().toLowerCase()}|${(name || '').trim().toLowerCase()}`;
+    }
+
+    function sessionBrandName(s) {
+      const cigar = s.cigarId ? state.cigars.find(c => c.id === s.cigarId) : null;
+      if (cigar) return { brand: cigar.brand, name: cigar.name, vitola: cigar.vitola || '' };
+      const parts = (s.cigarLabel || '').split(' — ');
+      return parts.length > 1 ? { brand: parts[0], name: parts.slice(1).join(' — '), vitola: '' } : { brand: '', name: s.cigarLabel || '', vitola: '' };
+    }
+
+    function isSessionOnWishlist(s) {
+      const list = state.wishlist || [];
+      if (list.some(w => w.sourceSessionId === s.id)) return true;
+      const bn = sessionBrandName(s);
+      return list.some(w => wishKey(w.brand, w.name) === wishKey(bn.brand, bn.name));
+    }
+
+    function addToWishlist(item, { quiet = false } = {}) {
+      if (!Array.isArray(state.wishlist)) state.wishlist = [];
+      const key = wishKey(item.brand, item.name);
+      if (state.wishlist.some(w => wishKey(w.brand, w.name) === key)) {
+        if (!quiet) showToast('That cigar is already on your Wish List.', 'gold');
+        return false;
+      }
+      state.wishlist.unshift({
+        id: 'wsh-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        brand: item.brand || '',
+        name: item.name || '',
+        vitola: item.vitola || '',
+        notes: item.notes || '',
+        rating: typeof item.rating === 'number' ? item.rating : null,
+        sourceSessionId: item.sourceSessionId || null,
+        dateAdded: localToday(),
+      });
+      if (!quiet) showToast(`Added "${[item.brand, item.name].filter(Boolean).join(' — ')}" to your Wish List`, 'success');
+      return true;
+    }
+
+    function addSessionToWishlist(sessionId) {
+      const s = (state.smokeSessions || []).find(x => x.id === sessionId);
+      if (!s) return;
+      const bn = sessionBrandName(s);
+      if (addToWishlist({ ...bn, rating: Number(s.rating) || null, sourceSessionId: s.id, notes: s.notes })) {
+        saveState();
+        renderSmokeJournal();
+        renderWishlistBadge();
+      }
+    }
+
+    function renderWishlistBadge() {
+      const badge = document.getElementById('wishlistCountBadge');
+      if (!badge) return;
+      const n = (state.wishlist || []).length;
+      badge.textContent = n;
+      badge.classList.toggle('hidden', n === 0);
+    }
+
+    function openWishlistModal() {
+      document.getElementById('wishBrand').value = '';
+      document.getElementById('wishName').value = '';
+      document.getElementById('wishNotes').value = '';
+      renderWishlistItems();
+      openModal('wishlistModal');
+    }
+
+    function renderWishlistItems() {
+      const box = document.getElementById('wishlistItems');
+      const list = state.wishlist || [];
+      if (!list.length) {
+        box.innerHTML = `<div class="text-xs text-[#8f8478] text-center py-8">Your Wish List is empty. Add a cigar above, or tap <strong>♡ Add to Wish List</strong> on any smoke in your journal.</div>`;
+        return;
+      }
+      box.innerHTML = list.map(w => {
+        const session = w.sourceSessionId ? (state.smokeSessions || []).find(s => s.id === w.sourceSessionId) : null;
+        return `
+        <div class="rounded-xl bg-obsidian border border-loungeBorder p-3 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[11px] uppercase tracking-wider text-gold font-semibold truncate">${escapeHtml(w.brand)}</div>
+              <div class="font-serif text-sm font-bold text-[#faf6f0] leading-snug">${escapeHtml(w.name)}${w.vitola ? ` <span class="font-sans text-[11px] font-normal text-[#9b9084]">· ${escapeHtml(w.vitola)}</span>` : ''}</div>
+            </div>
+            ${w.rating ? `<span class="shrink-0 text-[11px] font-semibold text-gold-light">★ ${Number(w.rating).toFixed(1)}</span>` : ''}
+          </div>
+          ${session ? `<div class="text-[11px] text-[#9b9084]">Smoked ${escapeHtml(session.date)} at ${escapeHtml(session.locationName)}</div>` : ''}
+          ${w.notes ? `<p class="text-[11px] text-[#8f8478]">${escapeHtml(w.notes)}</p>` : ''}
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[10px] text-[#7c7267]">Added ${escapeHtml(w.dateAdded || '')}</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="moveWishToHumidor('${w.id}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light">Got it → Add to Humidor</button>
+              <button type="button" onclick="removeWishlistItem('${w.id}')" class="text-[11px] text-[#7c7267] hover:text-red-400">Remove</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function submitWishlistItem(e) {
+      e.preventDefault();
+      const brand = document.getElementById('wishBrand').value.trim();
+      const name = document.getElementById('wishName').value.trim();
+      if (!brand || !name) return;
+      if (addToWishlist({ brand, name, notes: document.getElementById('wishNotes').value.trim() })) {
+        saveState();
+        document.getElementById('wishBrand').value = '';
+        document.getElementById('wishName').value = '';
+        document.getElementById('wishNotes').value = '';
+        renderWishlistItems();
+        renderWishlistBadge();
+        renderSmokeJournal();
+      }
+    }
+
+    function removeWishlistItem(id) {
+      state.wishlist = (state.wishlist || []).filter(w => w.id !== id);
+      saveState();
+      renderWishlistItems();
+      renderWishlistBadge();
+      renderSmokeJournal();
+    }
+
+    function moveWishToHumidor(id) {
+      const w = (state.wishlist || []).find(x => x.id === id);
+      if (!w) return;
+      if (!state.humidors.length) { showToast('Add a humidor first.', 'warn'); return; }
+      closeModal('wishlistModal');
+      openAddCigarModal();
+      pendingWishToHumidorId = id;
+      document.getElementById('addBrand').value = w.brand || '';
+      document.getElementById('addName').value = w.name || '';
+      if (w.vitola) document.getElementById('addVitola').value = w.vitola;
+      if (w.notes) document.getElementById('addNotes').value = w.notes;
+      showToast('Fill in the rest and save. It comes off your Wish List once added.', 'gold');
+    }
+    let pendingWishToHumidorId = null;
 
     function deleteSmokeSession(sessionId) {
       state.smokeSessions = (state.smokeSessions || []).filter(s => s.id !== sessionId);
@@ -3546,6 +3824,7 @@
     // 8. ADD CIGAR MODAL & GEMINI AI AUTO-FILL
     // =========================================================================
     function openAddCigarModal(preselectHumidorId = null) {
+      pendingWishToHumidorId = null;
       document.getElementById('addCigarForm').reset();
       document.getElementById('aiQueryInput').value = '';
       document.getElementById('aiRetryOtherBtn').classList.add('hidden');
@@ -3873,6 +4152,10 @@
       };
 
       state.cigars.unshift(newCigar);
+      if (pendingWishToHumidorId) {
+        state.wishlist = (state.wishlist || []).filter(w => w.id !== pendingWishToHumidorId);
+        pendingWishToHumidorId = null;
+      }
       saveState();
       closeModal('addCigarModal');
       renderAll();

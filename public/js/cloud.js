@@ -27,7 +27,11 @@
     },
     smokeSessions: {
       table: 'hv_smoke_sessions',
-      cols: ['id', 'cigarId', 'cigarLabel', 'date', 'locationName', 'address', 'lat', 'lng', 'rating', 'pairing', 'notes'],
+      cols: ['id', 'cigarId', 'cigarLabel', 'cigarSource', 'cigarSourceFrom', 'date', 'locationName', 'address', 'lat', 'lng', 'rating', 'pairing', 'notes'],
+    },
+    wishlist: {
+      table: 'hv_wishlist',
+      cols: ['id', 'brand', 'name', 'vitola', 'notes', 'rating', 'sourceSessionId', 'dateAdded'],
     },
   };
   const DATE_COLS = new Set(['dateAdded', 'date']);
@@ -35,7 +39,7 @@
   const camel = k => k.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 
   let currentUser = null;
-  let lastSynced = { humidors: new Map(), cigars: new Map(), smokeSessions: new Map() };
+  let lastSynced = { humidors: new Map(), cigars: new Map(), smokeSessions: new Map(), wishlist: new Map() };
   let syncTimer = null;
   let syncing = false;
   let syncAgain = false;
@@ -63,7 +67,7 @@
       let v = row[snake(c)];
       if (v === null || v === undefined) {
         v = ['brand', 'name', 'imageUrl', 'tastingNotes', 'pairing', 'notes', 'wrapper', 'binder', 'filler',
-          'manufacturer', 'origin', 'vitola', 'goveeSku', 'goveeDeviceId', 'locationName', 'cigarLabel'].includes(c) ? '' : null;
+          'manufacturer', 'origin', 'vitola', 'goveeSku', 'goveeDeviceId', 'locationName', 'cigarLabel', 'cigarSource', 'cigarSourceFrom'].includes(c) ? '' : null;
       }
       obj[c] = v;
     }
@@ -158,6 +162,8 @@
       await up('humidors');
       await up('cigars');
       await up('smokeSessions');
+      await del('wishlist');
+      await up('wishlist');
       await del('humidors');
 
       for (const kind of Object.keys(TABLES)) lastSynced[kind] = plan[kind].nextMap;
@@ -198,19 +204,21 @@
   });
 
   async function loadFromCloud() {
-    const [h, c, s] = await Promise.all([
+    const [h, c, s, w] = await Promise.all([
       sb.from('hv_humidors').select('*').order('sort_order'),
       sb.from('hv_cigars').select('*').order('sort_order'),
       sb.from('hv_smoke_sessions').select('*').order('sort_order'),
+      sb.from('hv_wishlist').select('*').order('sort_order'),
     ]);
-    const err = h.error || c.error || s.error;
+    const err = h.error || c.error || s.error || w.error;
     if (err) throw err;
     const loaded = {
       humidors: h.data.map(r => fromRow('humidors', r)),
       cigars: c.data.map(r => fromRow('cigars', r)),
       smokeSessions: s.data.map(r => fromRow('smokeSessions', r)),
+      wishlist: w.data.map(r => fromRow('wishlist', r)),
     };
-    lastSynced = { humidors: new Map(), cigars: new Map(), smokeSessions: new Map() };
+    lastSynced = { humidors: new Map(), cigars: new Map(), smokeSessions: new Map(), wishlist: new Map() };
     for (const kind of Object.keys(TABLES)) {
       loaded[kind].forEach((o, i) => lastSynced[kind].set(o.id, JSON.stringify(toRow(kind, o, i))));
     }
@@ -363,6 +371,7 @@
       humidors: [makeBlankHumidor('Main Humidor')],
       cigars: [],
       smokeSessions: [],
+      wishlist: [],
     };
     closeModal('firstRunModal');
     afterStateLoaded();
@@ -378,6 +387,7 @@
   function afterStateLoaded() {
     state.humidors.forEach((h, i) => ensureHumidorClimateFields(h, i));
     if (!Array.isArray(state.smokeSessions)) state.smokeSessions = [];
+    if (!Array.isArray(state.wishlist)) state.wishlist = [];
     if (!state.activeHumidorId || (state.activeHumidorId !== 'ALL' && !state.humidors.some(h => h.id === state.activeHumidorId))) {
       state.activeHumidorId = 'ALL';
     }
@@ -403,8 +413,8 @@
     try {
       const loaded = await loadFromCloud();
       const prefs = { activeHumidorId: state?.activeHumidorId || 'ALL', grailOnly: Boolean(state?.grailOnly) };
-      if (loaded.humidors.length === 0 && loaded.cigars.length === 0 && loaded.smokeSessions.length === 0) {
-        state = { ...prefs, humidors: [], cigars: [], smokeSessions: [] };
+      if (loaded.humidors.length === 0 && loaded.cigars.length === 0 && loaded.smokeSessions.length === 0 && loaded.wishlist.length === 0) {
+        state = { ...prefs, humidors: [], cigars: [], smokeSessions: [], wishlist: [] };
         setSyncStatus('ok', 'Cloud ready');
         openModal('firstRunModal');
         return;
@@ -422,8 +432,8 @@
 
   function onSignedOut() {
     currentUser = null;
-    lastSynced = { humidors: new Map(), cigars: new Map(), smokeSessions: new Map() };
-    state = { activeHumidorId: 'ALL', grailOnly: false, humidors: [], cigars: [], smokeSessions: [] };
+    lastSynced = { humidors: new Map(), cigars: new Map(), smokeSessions: new Map(), wishlist: new Map() };
+    state = { activeHumidorId: 'ALL', grailOnly: false, humidors: [], cigars: [], smokeSessions: [], wishlist: [] };
     window.setAuthMode('email');
     showAuth(true);
   }
