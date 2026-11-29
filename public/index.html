@@ -242,29 +242,9 @@
           <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-black/20 text-[#14110e]">AI</span>
         </button>
 
-        <button onclick="openAddHumidorModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-medium text-[#e7dfd5] transition-colors">
-          <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-          <span class="hidden md:inline">Add Humidor</span>
-        </button>
-
-        <button onclick="openGoveeModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-medium text-[#e7dfd5] transition-colors" title="Govee API Configuration">
-          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
-          <span class="hidden lg:inline">Govee API</span>
-        </button>
-
-        <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-medium text-[#e7dfd5] transition-colors" title="Export Inventory to CSV">
-          <svg class="w-4 h-4 text-[#b8aea2]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
-          <span class="hidden sm:inline">CSV</span>
-        </button>
-
-        <button onclick="openPinModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-medium text-[#e7dfd5] transition-colors" title="Set or change your 6-digit PIN" aria-label="Set or change your PIN">
-          <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/></svg>
-          <span class="hidden sm:inline">PIN</span>
-        </button>
-
-        <button onclick="signOutVault()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-medium text-[#e7dfd5] transition-colors" title="Sign out">
-          <svg class="w-4 h-4 text-[#b8aea2]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-          <span class="hidden sm:inline">Sign out</span>
+        <button onclick="openModal('settingsModal')" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-medium text-[#e7dfd5] transition-colors" title="Settings" aria-label="Settings">
+          <svg class="w-4 h-4 text-[#b8aea2]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span class="hidden sm:inline">Settings</span>
         </button>
       </div>
     </div>
@@ -1036,6 +1016,40 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SETTINGS ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4 overflow-y-auto" onclick="if (event.target === this) closeModal('settingsModal')">
+    <div class="w-full max-w-sm rounded-3xl bg-charcoal border border-loungeBorder shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-loungeBorder flex items-center justify-between bg-[#141210]">
+        <h3 class="font-serif text-xl font-bold text-[#faf6f0]">Settings</h3>
+        <button onclick="closeModal('settingsModal')" class="p-2 rounded-xl hover:bg-charcoalLight text-[#9b9084] hover:text-white" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-4 space-y-2">
+          <button type="button" onclick="closeModal('settingsModal'); openAddHumidorModal()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-obsidian hover:bg-[#1a1714] border border-loungeBorder text-left transition-colors">
+            <svg class="w-5 h-5 shrink-0 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            <span class="min-w-0"><span class="block text-sm font-semibold text-[#f3efe9]">Add Humidor</span><span class="block text-[11px] text-[#8f8478]">Set up another humidor</span></span>
+          </button>
+          <button type="button" onclick="closeModal('settingsModal'); openGoveeModal()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-obsidian hover:bg-[#1a1714] border border-loungeBorder text-left transition-colors">
+            <svg class="w-5 h-5 shrink-0 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
+            <span class="min-w-0"><span class="block text-sm font-semibold text-[#f3efe9]">Govee Sensors</span><span class="block text-[11px] text-[#8f8478]">Link and map your humidity sensors</span></span>
+          </button>
+          <button type="button" onclick="closeModal('settingsModal'); exportCSV()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-obsidian hover:bg-[#1a1714] border border-loungeBorder text-left transition-colors">
+            <svg class="w-5 h-5 shrink-0 text-[#b8aea2]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+            <span class="min-w-0"><span class="block text-sm font-semibold text-[#f3efe9]">Download Inventory (CSV)</span><span class="block text-[11px] text-[#8f8478]">Spreadsheet of your cigars</span></span>
+          </button>
+          <button type="button" onclick="closeModal('settingsModal'); openPinModal()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-obsidian hover:bg-[#1a1714] border border-loungeBorder text-left transition-colors">
+            <svg class="w-5 h-5 shrink-0 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/></svg>
+            <span class="min-w-0"><span class="block text-sm font-semibold text-[#f3efe9]">Sign-in PIN</span><span class="block text-[11px] text-[#8f8478]">Set or change your 6-digit PIN</span></span>
+          </button>
+          <button type="button" onclick="closeModal('settingsModal'); signOutVault()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-obsidian hover:bg-[#1a1714] border border-loungeBorder text-left transition-colors">
+            <svg class="w-5 h-5 shrink-0 text-red-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            <span class="min-w-0"><span class="block text-sm font-semibold text-[#f3efe9]">Sign out</span><span class="block text-[11px] text-[#8f8478]">Sign out of Humidor Vault on this device</span></span>
+          </button>
+      </div>
     </div>
   </div>
 
