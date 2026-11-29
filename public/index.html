@@ -1135,6 +1135,25 @@
         </button>
       </div>
       <div class="p-5 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0">
+        <div class="rounded-xl bg-gradient-to-br from-[#1d1915] to-obsidian border border-gold/30 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-gold">✨ AI Search</span>
+            <span id="wishAiStatus" class="text-[11px] text-[#9b9084]">Type, say or snap the band</span>
+          </div>
+          <div class="relative">
+            <input id="wishAiQuery" type="text" maxlength="200" placeholder="Describe it, e.g. that dark Padron with the gold band" onkeydown="if (event.key === 'Enter') { event.preventDefault(); runWishAiSearch(); }" class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-charcoal border border-loungeBorder text-base sm:text-sm text-[#f3efe9] placeholder-[#71685e] focus:outline-none focus:border-gold" />
+            <button type="button" id="wishMicBtn" onclick="toggleWishVoice()" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-lg text-gold hover:bg-charcoalLight" title="Say the cigar" aria-label="Say the cigar"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg></button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-charcoal hover:bg-charcoalLight border border-dashed border-gold/40 text-xs font-medium text-[#e7dfd5]">
+              <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg><span id="wishPhotoLabel" class="truncate">Band photo</span>
+              <input id="wishPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleWishPhoto(event)" />
+            </label>
+            <button type="button" id="wishAiBtn" onclick="runWishAiSearch()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] text-[#14110e] text-xs font-semibold">Search with AI</button>
+          </div>
+          <div id="wishAiResults" class="space-y-2"></div>
+        </div>
+
         <form onsubmit="submitWishlistItem(event)" class="rounded-xl bg-obsidian border border-loungeBorder p-3.5 space-y-2.5">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-[#c7bdb2]">Add a cigar</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -3399,6 +3418,7 @@
         rating: typeof item.rating === 'number' ? item.rating : null,
         sourceSessionId: item.sourceSessionId || null,
         dateAdded: localToday(),
+        specs: item.specs || null,
       });
       if (!quiet) showToast(`Added "${[item.brand, item.name].filter(Boolean).join(' — ')}" to your Wish List`, 'success');
       return true;
@@ -3424,6 +3444,7 @@
     }
 
     function openWishlistModal() {
+      resetWishAi();
       document.getElementById('wishBrand').value = '';
       document.getElementById('wishName').value = '';
       document.getElementById('wishNotes').value = '';
@@ -3449,11 +3470,14 @@
             </div>
             ${w.rating ? `<span class="shrink-0 text-[11px] font-semibold text-gold-light">★ ${Number(w.rating).toFixed(1)}</span>` : ''}
           </div>
+          ${w.specs ? `<div class="text-[11px] text-[#b8aea2]">${[w.specs.strength, w.specs.origin, w.specs.length && w.specs.ringGauge ? `${w.specs.length} × ${w.specs.ringGauge}` : '', w.specs.estimatedRetailPrice ? `~$${Number(w.specs.estimatedRetailPrice).toFixed(2)}` : ''].filter(Boolean).map(escapeHtml).join(' · ')}</div>` : ''}
+          ${w.specs && (w.specs.flavorTags || []).length ? `<div class="flex flex-wrap gap-1">${w.specs.flavorTags.map(f => `<span class="px-1.5 py-0.5 rounded bg-gold/10 border border-gold/25 text-[10px] text-gold-light">${escapeHtml(f)}</span>`).join('')}</div>` : ''}
           ${session ? `<div class="text-[11px] text-[#9b9084]">Smoked ${escapeHtml(session.date)} at ${escapeHtml(session.locationName)}</div>` : ''}
           ${w.notes ? `<p class="text-[11px] text-[#8f8478]">${escapeHtml(w.notes)}</p>` : ''}
           <div class="flex items-center justify-between gap-2 pt-1">
             <span class="text-[10px] text-[#7c7267]">Added ${escapeHtml(w.dateAdded || '')}</span>
             <div class="flex items-center gap-2">
+              <button type="button" onclick="shareCigar('wish', '${w.id}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-[#e7dfd5]">Share</button>
               <button type="button" onclick="moveWishToHumidor('${w.id}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light">Got it → Add to Humidor</button>
               <button type="button" onclick="removeWishlistItem('${w.id}')" class="text-[11px] text-[#7c7267] hover:text-red-400">Remove</button>
             </div>
@@ -3462,12 +3486,315 @@
       }).join('');
     }
 
+    // ---------- Wish List AI search (text, voice or band photo) ----------
+    let pendingWishSpecs = null;
+    let wishPhotoData = '';
+    let wishAiCandidates = [];
+    let wishVoice = null;
+
+    function resetWishAi() {
+      pendingWishSpecs = null;
+      wishPhotoData = '';
+      wishAiCandidates = [];
+      const q = document.getElementById('wishAiQuery'); if (q) q.value = '';
+      document.getElementById('wishAiResults').innerHTML = '';
+      document.getElementById('wishPhotoLabel').textContent = 'Band photo';
+      document.getElementById('wishPhotoInput').value = '';
+      document.getElementById('wishAiStatus').textContent = 'Type, say or snap the band';
+      if (window.SpeechRecognition || window.webkitSpeechRecognition) document.getElementById('wishMicBtn').classList.remove('hidden');
+    }
+
+    async function handleWishPhoto(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        wishPhotoData = await compressImageFile(file);
+        document.getElementById('wishPhotoLabel').textContent = '✓ Photo ready';
+        runWishAiSearch();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function toggleWishVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById('wishMicBtn');
+      if (!SR) return;
+      if (wishVoice) { wishVoice.stop(); return; }
+      wishVoice = new SR();
+      wishVoice.lang = 'en-US';
+      wishVoice.interimResults = true;
+      wishVoice.maxAlternatives = 1;
+      const input = document.getElementById('wishAiQuery');
+      const status = document.getElementById('wishAiStatus');
+      btn.classList.add('text-red-400', 'animate-pulse');
+      status.textContent = 'Listening… describe the cigar';
+      wishVoice.onresult = ev => { input.value = Array.from(ev.results).map(r => r[0].transcript).join(' ').trim(); };
+      wishVoice.onerror = ev => {
+        if (ev.error === 'not-allowed') showToast('Microphone permission was denied.', 'warn');
+        else if (ev.error !== 'aborted' && ev.error !== 'no-speech') showToast('Voice input error: ' + ev.error, 'warn');
+      };
+      wishVoice.onend = () => {
+        btn.classList.remove('text-red-400', 'animate-pulse');
+        wishVoice = null;
+        if (input.value.trim()) { status.textContent = 'Heard you'; runWishAiSearch(); }
+        else status.textContent = 'Type, say or snap the band';
+      };
+      wishVoice.start();
+    }
+
+    async function runWishAiSearch() {
+      const query = document.getElementById('wishAiQuery').value.trim();
+      if (!query && !wishPhotoData) { showToast('Type or say a cigar, or add a band photo first.', 'warn'); return; }
+      const btn = document.getElementById('wishAiBtn');
+      const status = document.getElementById('wishAiStatus');
+      const box = document.getElementById('wishAiResults');
+      btn.disabled = true; btn.textContent = 'Searching…';
+      status.textContent = 'AI is looking it up…';
+      box.innerHTML = '';
+      try {
+        const body = { hint: query, provider: aiProvider };
+        if (wishPhotoData.includes(',')) {
+          const [meta, b64] = wishPhotoData.split(',');
+          body.image = { mimeType: (meta.match(/data:(.*?);/) || [])[1] || 'image/jpeg', data: b64 };
+        }
+        const resp = await callFunction('identify-cigar', { body });
+        const result = resp.result || {};
+        wishAiCandidates = (result.candidates || []).filter(c => c && c.brand);
+        if (result.isCigar === false || !wishAiCandidates.length) {
+          status.textContent = 'No match found';
+          box.innerHTML = '<p class="text-[11px] text-amber-200">Couldn\'t find that cigar. Try adding the brand or a clearer band photo.</p>';
+          return;
+        }
+        status.textContent = `${wishAiCandidates.length} match${wishAiCandidates.length === 1 ? '' : 'es'}${resp.providerLabel ? ' · ' + resp.providerLabel : ''}`;
+        box.innerHTML = (result.note ? `<p class="text-[11px] text-[#9b9084]">${escapeHtml(result.note)}</p>` : '') + wishAiCandidates.map((c, i) => `
+          <button type="button" onclick="useWishAiCandidate(${i})" class="w-full text-left rounded-xl bg-charcoal hover:bg-[#221d18] border border-loungeBorder hover:border-gold/60 p-3 space-y-1 transition-colors">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[11px] uppercase tracking-wider text-gold font-semibold">${escapeHtml(c.brand)}</div>
+                <div class="font-serif text-sm font-bold text-[#faf6f0] leading-snug">${escapeHtml(c.name)}${c.vitola ? ` <span class="font-sans text-[11px] font-normal text-[#9b9084]">· ${escapeHtml(c.vitola)}</span>` : ''}</div>
+              </div>
+              <span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded ${c.confidence === 'high' ? 'bg-emerald-500/15 text-emerald-300' : c.confidence === 'medium' ? 'bg-gold/15 text-gold-light' : 'bg-amber-500/15 text-amber-200'}">${escapeHtml(c.confidence || '')}</span>
+            </div>
+            <div class="text-[11px] text-[#b8aea2]">${[c.strength, c.origin, c.length && c.ringGauge ? `${c.length} × ${c.ringGauge}` : '', c.estimatedRetailPrice ? `~$${Number(c.estimatedRetailPrice).toFixed(2)}` : ''].filter(Boolean).map(escapeHtml).join(' · ')}</div>
+            ${c.tastingNotes ? `<div class="text-[11px] text-[#8f8478] line-clamp-2">${escapeHtml(c.tastingNotes)}</div>` : ''}
+            <div class="text-[11px] font-semibold text-gold-light pt-0.5">Use this one →</div>
+          </button>`).join('');
+      } catch (err) {
+        status.textContent = 'Search failed';
+        showToast(err.message || 'AI search failed', 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Search with AI';
+      }
+    }
+
+    function useWishAiCandidate(i) {
+      const c = wishAiCandidates[i];
+      if (!c) return;
+      pendingWishSpecs = c;
+      document.getElementById('wishBrand').value = c.brand || '';
+      document.getElementById('wishName').value = c.name || '';
+      const bits = [c.vitola, c.strength, c.estimatedRetailPrice ? `~$${Number(c.estimatedRetailPrice).toFixed(2)}` : ''].filter(Boolean).join(' · ');
+      if (!document.getElementById('wishNotes').value.trim()) document.getElementById('wishNotes').value = bits;
+      document.getElementById('wishAiResults').innerHTML = `<p class="text-[11px] text-emerald-300">✓ Filled in below. Add a note if you like, then tap <strong>Add to Wish List</strong>.</p>`;
+      document.getElementById('wishBrand').closest('form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // ---------- Share a cigar as a picture card (text message, etc.) ----------
+    function shareDataFor(kind, id) {
+      if (kind === 'cigar') {
+        const c = state.cigars.find(x => x.id === id);
+        if (!c) return null;
+        return {
+          brand: c.brand, name: c.name, vitola: c.vitola, length: c.length, ringGauge: c.ringGauge,
+          strength: c.strength, origin: c.origin, wrapper: c.wrapper, price: c.retailPrice,
+          flavors: parseFlavorTags(c.flavorTags), notes: c.tastingNotes, rating: c.rating, imageUrl: c.imageUrl, isGrail: c.isGrail,
+        };
+      }
+      const w = (state.wishlist || []).find(x => x.id === id);
+      if (!w) return null;
+      const sp = w.specs || {};
+      return {
+        brand: w.brand, name: w.name, vitola: w.vitola || sp.vitola, length: sp.length, ringGauge: sp.ringGauge,
+        strength: sp.strength, origin: sp.origin, wrapper: sp.wrapper, price: sp.estimatedRetailPrice,
+        flavors: sp.flavorTags || [], notes: sp.tastingNotes || w.notes, rating: w.rating, imageUrl: '', onWishlist: true,
+      };
+    }
+
+    function loadShareImage(url) {
+      return new Promise(resolve => {
+        if (!url || url.startsWith('data:') === false && !/^https?:/i.test(url)) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+      const words = String(text || '').split(/\s+/).filter(Boolean);
+      const lines = [];
+      let line = '';
+      for (const w of words) {
+        const test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line); line = w;
+          if (lines.length === maxLines) break;
+        } else line = test;
+      }
+      if (lines.length < maxLines && line) lines.push(line);
+      if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length) {
+        let last = lines[maxLines - 1];
+        while (ctx.measureText(last + '…').width > maxWidth && last.length) last = last.slice(0, -1);
+        lines[maxLines - 1] = last + '…';
+      }
+      return lines;
+    }
+
+    async function drawShareCard(d, withPhoto) {
+      const W = 1080, H = 1350, P = 80;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      const serif = '"Playfair Display", Georgia, serif';
+      const sans = 'Inter, "Helvetica Neue", Arial, sans-serif';
+
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#1d1814'); bg.addColorStop(1, '#0d0b09');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(212,163,89,0.55)'; ctx.lineWidth = 4;
+      ctx.strokeRect(28, 28, W - 56, H - 56);
+
+      // Photo band
+      let y = 70;
+      const photoH = 470;
+      const img = withPhoto ? await loadShareImage(d.imageUrl) : null;
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(P, y, W - P * 2, photoH, 28); ctx.clip();
+      if (img) {
+        const s = Math.max((W - P * 2) / img.width, photoH / img.height);
+        const iw = img.width * s, ih = img.height * s;
+        ctx.drawImage(img, P + ((W - P * 2) - iw) / 2, y + (photoH - ih) / 2, iw, ih);
+      } else {
+        const g = ctx.createLinearGradient(0, y, 0, y + photoH);
+        g.addColorStop(0, '#2a2018'); g.addColorStop(1, '#16110d');
+        ctx.fillStyle = g; ctx.fillRect(P, y, W - P * 2, photoH);
+        // stylized cigar
+        const cy = y + photoH / 2;
+        const body = ctx.createLinearGradient(0, cy - 40, 0, cy + 40);
+        body.addColorStop(0, '#8a5a35'); body.addColorStop(0.5, '#5b3a22'); body.addColorStop(1, '#3a2414');
+        ctx.fillStyle = body; ctx.beginPath(); ctx.roundRect(170, cy - 40, 740, 80, 40); ctx.fill();
+        ctx.fillStyle = '#d4a359'; ctx.fillRect(310, cy - 40, 170, 80);
+        ctx.fillStyle = '#14110e'; ctx.font = `bold 22px ${serif}`; ctx.textAlign = 'center';
+        ctx.fillText((d.brand || '').slice(0, 12).toUpperCase(), 395, cy + 8);
+        ctx.fillStyle = '#3d3d3d'; ctx.fillRect(890, cy - 38, 20, 76);
+        ctx.textAlign = 'left';
+      }
+      ctx.restore();
+      if (d.isGrail || d.onWishlist) {
+        const tag = d.isGrail ? 'GRAIL' : '♡ WISH LIST';
+        ctx.font = `bold 26px ${sans}`;
+        const tw = ctx.measureText(tag).width + 36;
+        ctx.fillStyle = d.isGrail ? '#d4a359' : '#f5b6c4';
+        ctx.beginPath(); ctx.roundRect(P + 22, y + 22, tw, 48, 12); ctx.fill();
+        ctx.fillStyle = '#14110e'; ctx.fillText(tag, P + 40, y + 56);
+      }
+      y += photoH + 70;
+
+      ctx.fillStyle = '#d4a359'; ctx.font = `600 34px ${sans}`;
+      ctx.fillText(String(d.brand || '').toUpperCase(), P, y);
+      y += 74;
+      ctx.fillStyle = '#faf6f0'; ctx.font = `bold 64px ${serif}`;
+      for (const line of wrapCanvasText(ctx, d.name, W - P * 2, 2)) { ctx.fillText(line, P, y); y += 74; }
+
+      const specs = [d.vitola, d.length && d.ringGauge ? `${d.length}" × ${d.ringGauge}` : '', d.strength, d.origin].filter(Boolean).join('  ·  ');
+      if (specs) { ctx.fillStyle = '#c7bdb2'; ctx.font = `32px ${sans}`; ctx.fillText(specs, P, y + 6); y += 62; }
+      if (d.wrapper) { ctx.fillStyle = '#9b9084'; ctx.font = `28px ${sans}`; ctx.fillText(`Wrapper: ${d.wrapper}`, P, y); y += 52; }
+
+      if (d.flavors && d.flavors.length) {
+        let x = P; y += 10;
+        ctx.font = `600 26px ${sans}`;
+        for (const f of d.flavors.slice(0, 6)) {
+          const w = ctx.measureText(f).width + 36;
+          if (x + w > W - P) { x = P; y += 60; }
+          ctx.fillStyle = 'rgba(212,163,89,0.14)'; ctx.strokeStyle = 'rgba(212,163,89,0.5)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(x, y - 34, w, 48, 12); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e8c17d'; ctx.fillText(f, x + 18, y);
+          x += w + 14;
+        }
+        y += 64;
+      }
+      if (d.notes) {
+        ctx.fillStyle = '#a79c90'; ctx.font = `italic 30px ${serif}`;
+        for (const line of wrapCanvasText(ctx, d.notes, W - P * 2, 3)) { ctx.fillText(line, P, y); y += 44; }
+      }
+
+      // footer
+      ctx.fillStyle = 'rgba(212,163,89,0.35)'; ctx.fillRect(P, H - 140, W - P * 2, 2);
+      ctx.font = `bold 34px ${serif}`;
+      ctx.fillStyle = '#faf6f0'; ctx.fillText('Humidor', P, H - 82);
+      ctx.fillStyle = '#d4a359'; ctx.fillText('Vault', P + ctx.measureText('Humidor ').width, H - 82);
+      ctx.textAlign = 'right'; ctx.font = `600 32px ${sans}`;
+      const right = [d.rating ? `★ ${Number(d.rating).toFixed(1)}` : '', d.price ? `~$${Number(d.price).toFixed(2)}` : ''].filter(Boolean).join('   ');
+      ctx.fillStyle = '#e8c17d'; ctx.fillText(right, W - P, H - 82);
+      ctx.textAlign = 'left';
+      return canvas;
+    }
+
+    function canvasToBlob(canvas) {
+      return new Promise((resolve, reject) => {
+        try { canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not create image'))), 'image/png'); }
+        catch (err) { reject(err); }
+      });
+    }
+
+    async function shareCigar(kind, id) {
+      const d = shareDataFor(kind, id);
+      if (!d) return;
+      showToast('Making the share card…', 'gold');
+      try { await document.fonts?.ready; } catch (_) { /* ignore */ }
+      let blob;
+      try {
+        blob = await canvasToBlob(await drawShareCard(d, true));
+      } catch (_) {
+        // Photo from another site can't be drawn into an image; use the stylized card instead.
+        blob = await canvasToBlob(await drawShareCard(d, false));
+      }
+      const label = [d.brand, d.name].filter(Boolean).join(' ');
+      const fileName = (label || 'cigar').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() + '.png';
+      const file = new File([blob], fileName, { type: 'image/png' });
+      const text = `Hey, I found this cigar and wanted to share it with you: ${label}${d.vitola ? ` (${d.vitola})` : ''}.`;
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], text, title: label });
+          return;
+        }
+        if (navigator.share) {
+          await navigator.share({ text, title: label });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      // Fallback (desktop browsers without sharing): download the image and copy the message.
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      try { await navigator.clipboard.writeText(text); } catch (_) { /* clipboard blocked */ }
+      showToast('Saved the cigar card image and copied the message. Paste them into a text.', 'success');
+    }
+
     function submitWishlistItem(e) {
       e.preventDefault();
       const brand = document.getElementById('wishBrand').value.trim();
       const name = document.getElementById('wishName').value.trim();
       if (!brand || !name) return;
-      if (addToWishlist({ brand, name, notes: document.getElementById('wishNotes').value.trim() })) {
+      const specs = pendingWishSpecs && wishKey(pendingWishSpecs.brand, pendingWishSpecs.name) === wishKey(brand, name) ? pendingWishSpecs : null;
+      if (addToWishlist({ brand, name, vitola: specs?.vitola || '', specs, notes: document.getElementById('wishNotes').value.trim() })) {
+        resetWishAi();
         saveState();
         document.getElementById('wishBrand').value = '';
         document.getElementById('wishName').value = '';
@@ -3497,6 +3824,14 @@
       document.getElementById('addName').value = w.name || '';
       if (w.vitola) document.getElementById('addVitola').value = w.vitola;
       if (w.notes) document.getElementById('addNotes').value = w.notes;
+      const sp = w.specs || {};
+      const setIf = (id, v) => { if (v !== undefined && v !== null && v !== '') document.getElementById(id).value = v; };
+      setIf('addManufacturer', sp.manufacturer); setIf('addOrigin', sp.origin); setIf('addLength', sp.length);
+      setIf('addRingGauge', sp.ringGauge); setIf('addWrapper', sp.wrapper); setIf('addBinder', sp.binder);
+      setIf('addFiller', sp.filler); setIf('addRetail', sp.estimatedRetailPrice);
+      if (['Mild', 'Medium', 'Full'].includes(sp.strength)) document.getElementById('addStrength').value = sp.strength;
+      if (Array.isArray(sp.flavorTags) && sp.flavorTags.length) document.getElementById('addFlavorTags').value = sp.flavorTags.join(', ');
+      if (!w.notes && sp.tastingNotes) document.getElementById('addNotes').value = sp.tastingNotes;
       showToast('Fill in the rest and save. It comes off your Wish List once added.', 'gold');
     }
     let pendingWishToHumidorId = null;
@@ -4171,6 +4506,7 @@
               </button>
             </div>
             <div class="flex items-center gap-2">
+              <button type="button" onclick="shareCigar('cigar', '${c.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-sm font-semibold text-[#e7dfd5]"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg><span>Share</span></button>
               <button type="button" onclick="openEditFromView('${c.id}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] text-[#14110e] font-semibold text-sm">
                 Edit Cigar
               </button>

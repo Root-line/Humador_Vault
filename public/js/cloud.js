@@ -31,7 +31,7 @@
     },
     wishlist: {
       table: 'hv_wishlist',
-      cols: ['id', 'brand', 'name', 'vitola', 'notes', 'rating', 'sourceSessionId', 'dateAdded'],
+      cols: ['id', 'brand', 'name', 'vitola', 'notes', 'rating', 'sourceSessionId', 'dateAdded', 'specs'],
     },
   };
   const DATE_COLS = new Set(['dateAdded', 'date']);
