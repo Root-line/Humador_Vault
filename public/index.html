@@ -278,10 +278,10 @@
       </div>
 
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        <!-- My Humidor (Selectable) -->
-        <div onclick="openActiveHumidorOverview()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openActiveHumidorOverview();}" class="group cursor-pointer rounded-2xl bg-charcoal hover:bg-[#1d1a17] border border-loungeBorder hover:border-gold/60 p-4 sm:p-5 shadow-card transition-all">
+        <!-- My Humidors (collection overview) -->
+        <div onclick="showAllHumidors()" role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();showAllHumidors();}" class="group cursor-pointer rounded-2xl bg-charcoal hover:bg-[#1d1a17] border border-loungeBorder hover:border-gold/60 p-4 sm:p-5 shadow-card transition-all">
           <div class="flex items-center justify-between text-xs text-[#9b9084] font-medium">
-            <span id="statMyHumidorLabel" class="group-hover:text-gold-light transition-colors">My Humidor</span>
+            <span id="statMyHumidorLabel" class="group-hover:text-gold-light transition-colors">My Humidors</span>
             <span class="w-7 h-7 rounded-lg bg-gold/10 text-gold flex items-center justify-center">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
             </span>
@@ -289,7 +289,10 @@
           <div id="statTotalSticks" class="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#faf6f0]">0</div>
           <div class="mt-1 flex items-center justify-between gap-2 text-xs">
             <span id="statUniqueBlends" class="text-[#8f8478]">0 unique blends</span>
-            <span class="text-[11px] font-medium text-gold group-hover:text-gold-light">Open →</span>
+            <span id="statHumidorCount" class="text-[11px] font-medium text-gold group-hover:text-gold-light">0 humidors</span>
+          </div>
+          <div id="statHumidorClimateList" class="mt-3 pt-3 border-t border-loungeBorder space-y-1.5">
+            <!-- Populated dynamically: one row per humidor with live temp / RH -->
           </div>
         </div>
 
@@ -1797,10 +1800,7 @@
       const activeHum = state.humidors.find(h => h.id === state.activeHumidorId);
       document.getElementById('financialScopeLabel').textContent =
         activeHum ? `• ${activeHum.name} Humidor` : '• All Humidors';
-      const myHumLabel = document.getElementById('statMyHumidorLabel');
-      if (myHumLabel) {
-        myHumLabel.textContent = activeHum ? `My Humidor • ${activeHum.name}` : 'My Humidor';
-      }
+      renderMyHumidorsCard();
 
       let totalSticks = 0;
       let totalSpent = 0;
@@ -1819,8 +1819,6 @@
       const savingsPct = totalRetail > 0 ? Math.round((netSavings / totalRetail) * 100) : 0;
       const avgPaid = totalSticks > 0 ? totalSpent / totalSticks : 0;
 
-      document.getElementById('statTotalSticks').textContent = totalSticks.toLocaleString();
-      document.getElementById('statUniqueBlends').textContent = `${uniqueInStock} unique blend${uniqueInStock === 1 ? '' : 's'}`;
       document.getElementById('statTotalSpent').textContent = formatMoney(totalSpent);
       document.getElementById('statRetailValue').textContent = formatMoney(totalRetail);
       document.getElementById('statNetSavings').textContent = (netSavings >= 0 ? '+' : '') + formatMoney(netSavings);
@@ -1828,7 +1826,52 @@
       document.getElementById('avgCostPerStick').textContent = `Avg. Paid: ${formatMoney(avgPaid)} / stick`;
     }
 
+    // "My Humidors" card: always the whole collection — total sticks across every
+    // humidor, plus a live temp / humidity row for each one.
+    function renderMyHumidorsCard() {
+      let sticks = 0;
+      let blends = 0;
+      state.cigars.forEach(c => {
+        const qty = Number(c.quantity) || 0;
+        sticks += qty;
+        if (qty > 0) blends++;
+      });
+      document.getElementById('statTotalSticks').textContent = sticks.toLocaleString();
+      document.getElementById('statUniqueBlends').textContent = `${blends} unique blend${blends === 1 ? '' : 's'}`;
+      const n = state.humidors.length;
+      document.getElementById('statHumidorCount').textContent = `${n} humidor${n === 1 ? '' : 's'}`;
+
+      const list = document.getElementById('statHumidorClimateList');
+      if (!list) return;
+      if (!n) {
+        list.innerHTML = `<button type="button" onclick="event.stopPropagation(); openAddHumidorModal()" class="text-xs font-medium text-gold hover:text-gold-light">+ Add your first humidor</button>`;
+        return;
+      }
+      const fmt = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? '—' : Number(v).toFixed(1);
+      list.innerHTML = state.humidors.map(h => {
+        const ok = isHumidorInRange(h);
+        return `
+          <button type="button" onclick="event.stopPropagation(); openHumidorScreen('${h.id}')" title="Open ${escapeHtml(h.name)}" class="w-full flex items-center justify-between gap-2 text-xs rounded-lg px-1.5 py-1 -mx-1.5 hover:bg-obsidian transition-colors">
+            <span class="flex items-center gap-1.5 min-w-0">
+              <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 ${ok ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
+              <span class="truncate text-[#d8cfc4]">${escapeHtml(h.name)}</span>
+            </span>
+            <span class="flex-shrink-0 font-medium tabular-nums ${ok ? 'text-[#e7dfd5]' : 'text-amber-300'}">${fmt(h.currentTemp)}°F · ${fmt(h.currentRh)}%</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function showAllHumidors() {
+      state.activeHumidorId = 'ALL';
+      activeBrandFilter = null;
+      saveState();
+      renderAll();
+      document.getElementById('inventorySection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function renderTelemetry() {
+      renderMyHumidorsCard(); // keep the home card's live temps in step with sensor syncs
       const grid = document.getElementById('telemetryGrid');
       const pill = document.getElementById('goveeKeyStatusPill');
       if (goveeConfigured === true) {

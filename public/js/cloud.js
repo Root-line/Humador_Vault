@@ -360,7 +360,7 @@
     state = {
       activeHumidorId: 'ALL',
       grailOnly: false,
-      humidors: [makeBlankHumidor('My Humidor')],
+      humidors: [makeBlankHumidor('Main Humidor')],
       cigars: [],
       smokeSessions: [],
     };
