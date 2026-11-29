@@ -2615,6 +2615,54 @@
       openModal('logSmokeModal');
     }
 
+    // Geocode a lounge name, address or city. Tries several free, keyless
+    // services in order and returns the first hit: Photon (fuzzy, good with
+    // business names, biased to the current pin), then OpenStreetMap
+    // Nominatim with progressively simplified versions of the text.
+    async function geocodeSmokeQuery(query) {
+      const biasLat = Number(document.getElementById('smokeLat').value) || 42.4853;
+      const biasLng = Number(document.getElementById('smokeLng').value) || -83.3771;
+
+      const tryPhoton = async (q) => {
+        const res = await fetch(`https://photon.komoot.io/api/?limit=1&lat=${biasLat}&lon=${biasLng}&q=${encodeURIComponent(q)}`);
+        if (!res.ok) return null;
+        const f = (await res.json()).features?.[0];
+        if (!f) return null;
+        const pr = f.properties || {};
+        const street = [pr.housenumber, pr.street].filter(Boolean).join(' ');
+        return {
+          lat: f.geometry.coordinates[1],
+          lng: f.geometry.coordinates[0],
+          label: [pr.name, street, pr.city, pr.state].filter(Boolean).join(', '),
+        };
+      };
+      const tryNominatim = async (q) => {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`);
+        if (!res.ok) return null;
+        const hit = (await res.json())[0];
+        return hit ? { lat: Number(hit.lat), lng: Number(hit.lon), label: hit.display_name } : null;
+      };
+
+      // Simplified variants: drop suite/unit numbers, drop ZIP, drop a leading business name.
+      const variants = [query];
+      const noUnit = query.replace(/[,\s]+(suite|ste\.?|unit|apt\.?|#)\s*[\w-]+/ig, '').trim();
+      const noZip = noUnit.replace(/\s+\d{5}(-\d{4})?\s*$/, '').trim();
+      const afterName = noZip.includes(',') ? noZip.split(',').slice(1).join(',').trim() : '';
+      [noUnit, noZip, afterName].forEach(v => { if (v && !variants.includes(v)) variants.push(v); });
+
+      for (const v of variants) {
+        // Street addresses (start with a house number): exact-match service first.
+        const order = /^\s*\d+\s+\S/.test(v) ? [tryNominatim, tryPhoton] : [tryPhoton, tryNominatim];
+        for (const fn of order) {
+          try {
+            const hit = await fn(v);
+            if (hit && isFinite(hit.lat) && isFinite(hit.lng)) return hit;
+          } catch (err) { /* try the next service */ }
+        }
+      }
+      return null;
+    }
+
     async function lookupSmokeLocation() {
       const query = document.getElementById('smokeLocationName').value.trim();
       const statusEl = document.getElementById('smokeGeoStatus');
@@ -2623,19 +2671,14 @@
         return;
       }
       statusEl.textContent = 'Looking up coordinates...';
-      try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          document.getElementById('smokeLat').value = Number(data[0].lat).toFixed(4);
-          document.getElementById('smokeLng').value = Number(data[0].lon).toFixed(4);
-          statusEl.textContent = `Pinned: ${data[0].display_name.slice(0, 68)}`;
-          showToast('Location coordinates found!', 'success');
-        } else {
-          statusEl.textContent = 'No exact match found—you can enter coordinates or click directly on the map.';
-        }
-      } catch (err) {
-        statusEl.textContent = 'Lookup unavailable offline—click any spot on the map to set coordinates.';
+      const hit = await geocodeSmokeQuery(query);
+      if (hit) {
+        document.getElementById('smokeLat').value = Number(hit.lat).toFixed(4);
+        document.getElementById('smokeLng').value = Number(hit.lng).toFixed(4);
+        statusEl.textContent = `Pinned: ${String(hit.label).slice(0, 80)}`;
+        showToast('Location found!', 'success');
+      } else {
+        statusEl.textContent = 'Couldn\'t find that—try the street address (e.g. "123 Main St, Detroit, MI"), tap "Use my GPS", or click the spot on the Smoke Map.';
       }
     }
 
