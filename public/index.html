@@ -2748,6 +2748,23 @@
 
       return `
         <div class="space-y-5">
+          <!-- Humidor Details Card (rename / type) -->
+          <div class="rounded-2xl bg-obsidian border border-loungeBorder p-4 sm:p-5 space-y-3">
+            <h4 class="text-sm font-semibold text-[#faf6f0]">Humidor Details</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label for="setupHumName" class="block text-xs font-medium text-[#a79c90] mb-1">Humidor Name</label>
+                <input id="setupHumName" type="text" maxlength="60" value="${escapeHtml(h.name || '')}" placeholder="e.g., Living Room Cabinet" class="w-full px-3.5 py-2.5 rounded-xl bg-charcoal border border-loungeBorder text-sm focus:outline-none focus:border-gold" />
+              </div>
+              <div>
+                <label for="setupHumType" class="block text-xs font-medium text-[#a79c90] mb-1">Type</label>
+                <select id="setupHumType" class="w-full px-3 py-2.5 rounded-xl bg-charcoal border border-loungeBorder text-sm focus:outline-none focus:border-gold">
+                  ${['Electric','Desktop','Cabinet','Tupperdor'].concat(h.type && !['Electric','Desktop','Cabinet','Tupperdor'].includes(h.type) ? [h.type] : []).map(t => `<option value="${escapeHtml(t)}" ${t === h.type ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          </div>
+
           <!-- Humidity Range Card -->
           <div class="rounded-2xl bg-obsidian border border-loungeBorder p-4 sm:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2822,7 +2839,7 @@
               <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-3 rounded bg-white"></span>Live Sensor</span>
             </div>
             <button type="button" onclick="saveClimateRanges()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] text-[#14110e] font-semibold text-sm shadow-lg shadow-gold/15">
-              Save Optimal Ranges
+              Save Changes
             </button>
           </div>
         </div>
@@ -2856,6 +2873,16 @@
     function saveClimateRanges() {
       const h = state.humidors.find(item => item.id === activeClimateHumidorId);
       if (!h) return;
+      const nameEl = document.getElementById('setupHumName');
+      const newName = nameEl ? nameEl.value.trim() : h.name;
+      if (!newName) {
+        showToast('Humidor name cannot be empty', 'error');
+        if (nameEl) nameEl.focus();
+        return;
+      }
+      h.name = newName;
+      const typeEl = document.getElementById('setupHumType');
+      if (typeEl) h.type = typeEl.value;
       h.minRh = Number(document.getElementById('sliderMinRh').value);
       h.maxRh = Number(document.getElementById('sliderMaxRh').value);
       h.minTemp = Number(document.getElementById('sliderMinTemp').value);
@@ -2863,10 +2890,9 @@
       h.targetRh = Math.round((h.minRh + h.maxRh) / 2);
       h.targetTemp = Math.round((h.minTemp + h.maxTemp) / 2);
       saveState();
-      renderTelemetry();
-      if (activeHumidorScreenId) renderHumidorScreen();
+      renderAll();
       renderClimateModal();
-      showToast(`Saved optimal climate ranges for ${h.name}`, 'success');
+      showToast(`Saved ${h.name}`, 'success');
     }
 
     function setHistoryControl(range, metric) {
