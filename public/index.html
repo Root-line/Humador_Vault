@@ -293,7 +293,7 @@
             </span>
           </div>
           <div id="statTotalSpent" class="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#faf6f0]">$0.00</div>
-          <div class="mt-1 text-xs text-[#8f8478]">Actual out-of-pocket cost</div>
+          <div id="statSpentSub" class="mt-1 text-xs text-[#8f8478]">Purchased sticks on hand</div>
         </div>
 
         <!-- Listed Retail Value -->
@@ -305,7 +305,7 @@
             </span>
           </div>
           <div id="statRetailValue" class="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-gold-light">$0.00</div>
-          <div class="mt-1 text-xs text-[#8f8478]">Estimated replacement value</div>
+          <div id="statRetailSub" class="mt-1 text-xs text-[#8f8478]">Estimated replacement value</div>
         </div>
 
         <!-- Net Savings -->
@@ -315,7 +315,7 @@
             <span id="statSavingsPct" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold">0% saved</span>
           </div>
           <div id="statNetSavings" class="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-emerald-400">$0.00</div>
-          <div class="mt-1 text-xs text-emerald-200/60">Retail value vs. price paid</div>
+          <div class="mt-1 text-xs text-emerald-200/60">Purchases only: retail vs. paid (gifts excluded)</div>
         </div>
       </div>
     </section>
@@ -846,8 +846,19 @@
               <input id="addRetail" type="number" step="0.01" min="0" placeholder="14.50" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm focus:outline-none focus:border-gold" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-[#a79c90] mb-1">Price You Paid ($)</label>
+              <label class="block text-xs font-medium text-[#a79c90] mb-1">How did you get them?</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" id="addTypePurchased" onclick="setAddAcquire('purchased')" class="px-2 py-2.5 rounded-xl border text-xs font-semibold">🛒 Purchased</button>
+                <button type="button" id="addTypeGift" onclick="setAddAcquire('gift')" class="px-2 py-2.5 rounded-xl border text-xs font-semibold">🎁 Gift</button>
+              </div>
+            </div>
+            <div id="addPaidWrap">
+              <label class="block text-xs font-medium text-[#a79c90] mb-1">Price You Paid, each ($)</label>
               <input id="addPaid" type="number" step="0.01" min="0" placeholder="10.25" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm focus:outline-none focus:border-gold" />
+            </div>
+            <div>
+              <label id="addFromLabel" class="block text-xs font-medium text-[#a79c90] mb-1">Bought from</label>
+              <input id="addFrom" type="text" maxlength="80" placeholder="Shop or lounge (optional)" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm focus:outline-none focus:border-gold" />
             </div>
             <div>
               <label class="block text-xs font-medium text-[#a79c90] mb-1">Web Image URL (optional)</label>
@@ -1088,6 +1099,57 @@
           <button id="alertsDisableBtn" type="button" onclick="disablePhoneAlerts()" class="w-full px-4 py-2 rounded-xl text-xs text-[#7c7267] hover:text-red-300">Turn off alerts on this device</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD STICKS / EDIT PURCHASE ==================== -->
+  <div id="addSticksModal" class="fixed inset-0 z-[60] hidden modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md rounded-3xl bg-charcoal border border-loungeBorder shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-loungeBorder flex items-center justify-between bg-[#141210]">
+        <div class="min-w-0">
+          <h3 id="addSticksTitle" class="font-serif text-xl font-bold text-[#faf6f0] leading-tight">Add sticks</h3>
+          <p id="addSticksCigar" class="text-xs text-[#9b9084] truncate"></p>
+        </div>
+        <button onclick="closeModal('addSticksModal')" class="p-2 rounded-xl hover:bg-charcoalLight text-[#9b9084] hover:text-white" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="saveSticks(event)" class="p-5 space-y-3.5">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="stickTypePurchased" onclick="setStickType('purchased')">🛒 Purchased</button>
+          <button type="button" id="stickTypeGift" onclick="setStickType('gift')">🎁 Gift</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-[#a79c90] mb-1">How many</label>
+            <input id="stickQty" type="number" min="1" step="1" required class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#a79c90] mb-1">Date</label>
+            <input id="stickDate" type="date" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+          </div>
+          <div id="stickPaidWrap">
+            <label class="block text-xs font-medium text-[#a79c90] mb-1">Paid each ($)</label>
+            <input id="stickPaid" type="number" min="0" step="0.01" placeholder="15.00" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#a79c90] mb-1">Retail each ($)</label>
+            <input id="stickRetail" type="number" min="0" step="0.01" placeholder="20.00" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+          </div>
+        </div>
+        <div>
+          <label id="stickFromLabel" class="block text-xs font-medium text-[#a79c90] mb-1">Bought from</label>
+          <input id="stickFrom" type="text" maxlength="80" placeholder="Optional" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+        </div>
+        <p id="stickStockNote" class="text-[11px] text-[#8f8478]"></p>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" id="stickDeleteBtn" onclick="deleteStickLot()" class="text-xs text-[#7c7267] hover:text-red-400">Remove from history</button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeModal('addSticksModal')" class="px-4 py-2 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#b8aea2]">Cancel</button>
+            <button id="stickSaveBtn" type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] text-[#14110e] font-semibold text-sm">Add to vault</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1994,17 +2056,26 @@
       let totalRetail = 0;
       let uniqueInStock = 0;
 
+      let totalRetailPurchased = 0, totalGiftValue = 0, purchasedOnHand = 0, giftOnHand = 0;
       scopedCigars.forEach(c => {
         const qty = Number(c.quantity) || 0;
+        const m = cigarMoney(c);
         totalSticks += qty;
-        totalSpent += qty * (Number(c.pricePaid) || 0);
-        totalRetail += qty * (Number(c.retailPrice) || 0);
+        totalSpent += m.spent;
+        totalRetail += m.retail;
+        totalRetailPurchased += m.retailPurchased;
+        totalGiftValue += m.giftValue;
+        purchasedOnHand += m.purchasedOnHand;
+        giftOnHand += m.giftOnHand;
         if (qty > 0) uniqueInStock++;
       });
 
-      const netSavings = totalRetail - totalSpent;
-      const savingsPct = totalRetail > 0 ? Math.round((netSavings / totalRetail) * 100) : 0;
-      const avgPaid = totalSticks > 0 ? totalSpent / totalSticks : 0;
+      const netSavings = totalRetailPurchased - totalSpent;
+      const savingsPct = totalRetailPurchased > 0 ? Math.round((netSavings / totalRetailPurchased) * 100) : 0;
+      const avgPaid = purchasedOnHand > 0 ? totalSpent / purchasedOnHand : 0;
+      document.getElementById('statRetailSub').textContent = totalGiftValue > 0.005
+        ? `Includes ${formatMoney(totalGiftValue)} in gifts (${Math.round(giftOnHand)} stick${Math.round(giftOnHand) === 1 ? '' : 's'})`
+        : 'Estimated replacement value';
 
       document.getElementById('statTotalSpent').textContent = formatMoney(totalSpent);
       document.getElementById('statRetailValue').textContent = formatMoney(totalRetail);
@@ -2318,15 +2389,16 @@
 
       // 2. Compute humidor financials & telemetry
       const humCigars = state.cigars.filter(c => c.humidorId === h.id);
-      let totalSticks = 0, totalSpent = 0, totalRetail = 0;
+      let totalSticks = 0, totalSpent = 0, totalRetail = 0, totalRetailPurchased = 0;
       humCigars.forEach(c => {
-        const qty = Number(c.quantity) || 0;
-        totalSticks += qty;
-        totalSpent += qty * (Number(c.pricePaid) || 0);
-        totalRetail += qty * (Number(c.retailPrice) || 0);
+        const m = cigarMoney(c);
+        totalSticks += Number(c.quantity) || 0;
+        totalSpent += m.spent;
+        totalRetail += m.retail;
+        totalRetailPurchased += m.retailPurchased;
       });
-      const netSavings = totalRetail - totalSpent;
-      const savingsPct = totalRetail > 0 ? Math.round((netSavings / totalRetail) * 100) : 0;
+      const netSavings = totalRetailPurchased - totalSpent;
+      const savingsPct = totalRetailPurchased > 0 ? Math.round((netSavings / totalRetailPurchased) * 100) : 0;
       const optimal = isHumidorInRange(h);
       const alarms90d = countAlarmsInDays(h, 90);
 
@@ -4398,6 +4470,7 @@
       const flag = getOriginFlag(c.origin);
       const strengthLevel = c.strength === 'Full' ? 3 : c.strength === 'Mild' ? 1 : 2;
       const tags = parseFlavorTags(c.flavorTags);
+      const money = cigarMoney(c);
 
       const mediaHtml = c.imageUrl
         ? `<img src="${escapeHtml(c.imageUrl)}" alt="${escapeHtml(c.name)}" class="w-full h-full object-cover" />`
@@ -4479,8 +4552,8 @@
               <div class="text-lg font-bold text-[#faf6f0] mt-0.5">${c.quantity} sticks</div>
             </div>
             <div class="rounded-xl bg-obsidian border border-loungeBorder p-3">
-              <div class="text-[10px] uppercase text-[#8f8478]">Price Paid</div>
-              <div class="text-lg font-bold text-[#faf6f0] mt-0.5">${formatMoney(c.pricePaid)}</div>
+              <div class="text-[10px] uppercase text-[#8f8478]">Avg. Paid</div>
+              <div class="text-lg font-bold text-[#faf6f0] mt-0.5">${money.purchasedQty ? formatMoney(money.avgPaid) : '<span class="text-sm text-rose-200">All gifts</span>'}</div>
             </div>
             <div class="rounded-xl bg-obsidian border border-loungeBorder p-3">
               <div class="text-[10px] uppercase text-[#8f8478]">Listed MSRP</div>
@@ -4488,9 +4561,11 @@
             </div>
             <div class="rounded-xl bg-obsidian border border-loungeBorder p-3">
               <div class="text-[10px] uppercase text-[#8f8478]">Line Value</div>
-              <div class="text-lg font-bold text-emerald-400 mt-0.5">${formatMoney(c.quantity * c.retailPrice)}</div>
+              <div class="text-lg font-bold text-emerald-400 mt-0.5">${formatMoney(money.retail)}</div>
             </div>
           </div>
+
+          ${purchaseHistoryHtml(c, money)}
 
           <!-- Flavor Profile & Tasting Notes -->
           <div class="rounded-2xl bg-obsidian border border-loungeBorder p-4 space-y-2.5">
@@ -4607,6 +4682,13 @@
       document.getElementById('editDate').value = c.dateAdded || localToday();
       document.getElementById('editRetail').value = c.retailPrice ?? 0;
       document.getElementById('editPaid').value = c.pricePaid ?? 0;
+      const multiLots = cigarLots(c).length > 1;
+      ['editRetail', 'editPaid'].forEach(id => {
+        const el = document.getElementById(id);
+        el.readOnly = multiLots;
+        el.classList.toggle('opacity-60', multiLots);
+        el.title = multiLots ? 'Averaged from purchase history. Edit individual purchases on the cigar\'s detail screen.' : '';
+      });
       document.getElementById('editImageUrl').value = c.imageUrl || '';
       document.getElementById('editFlavorTags').value = (c.flavorTags || []).join(', ');
       document.getElementById('editNotes').value = c.tastingNotes || '';
@@ -4670,8 +4752,17 @@
       c.quantity = Math.max(0, Number(document.getElementById('editQty').value) || 0);
       c.dateAdded = document.getElementById('editDate').value;
       c.rating = Number(document.getElementById('editRating').value) || 4.5;
-      c.retailPrice = Number(document.getElementById('editRetail').value) || 0;
-      c.pricePaid = Number(document.getElementById('editPaid').value) || 0;
+      const lotsNow = cigarLots(c);
+      if (lotsNow.length <= 1) {
+        c.retailPrice = Number(document.getElementById('editRetail').value) || 0;
+        c.pricePaid = Number(document.getElementById('editPaid').value) || 0;
+        if (lotsNow.length === 1) {
+          const lot = { ...lotsNow[0], retail: c.retailPrice };
+          if (lot.type === 'purchased') lot.paid = c.pricePaid;
+          else if (c.pricePaid > 0) { lot.type = 'purchased'; lot.paid = c.pricePaid; }
+          c.purchases = [lot];
+        }
+      }
       c.imageUrl = document.getElementById('editImageUrl').value.trim();
       c.flavorTags = parseFlavorTags(document.getElementById('editFlavorTags').value);
       c.tastingNotes = document.getElementById('editNotes').value.trim();
@@ -4710,6 +4801,8 @@
     // =========================================================================
     function openAddCigarModal(preselectHumidorId = null) {
       pendingWishToHumidorId = null;
+      document.getElementById('addFrom').value = '';
+      setAddAcquire('purchased');
       pendingUpc = '';
       const scanLabel = document.getElementById('aiScanLabel');
       if (scanLabel) scanLabel.textContent = 'Scan Barcode (cello sticker)';
@@ -4774,6 +4867,187 @@
       }
     }
 
+    // ---------- Purchase history (lots) ----------
+    let addAcquireType = 'purchased';
+
+    function newLotId() {
+      return 'lot-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    }
+
+    function setAddAcquire(type) {
+      addAcquireType = type;
+      const on = 'border-gold/70 bg-gold/15 text-gold-light';
+      const off = 'border-loungeBorder bg-obsidian text-[#b8aea2]';
+      document.getElementById('addTypePurchased').className = 'px-2 py-2.5 rounded-xl border text-xs font-semibold ' + (type === 'purchased' ? on : off);
+      document.getElementById('addTypeGift').className = 'px-2 py-2.5 rounded-xl border text-xs font-semibold ' + (type === 'gift' ? on : off);
+      document.getElementById('addPaidWrap').classList.toggle('hidden', type === 'gift');
+      document.getElementById('addFromLabel').textContent = type === 'gift' ? 'Gifted by' : 'Bought from';
+      document.getElementById('addFrom').placeholder = type === 'gift' ? 'Who gave them to you? (optional)' : 'Shop or lounge (optional)';
+    }
+
+    // Every cigar's history; older cigars without one get a single row from their current fields.
+    function cigarLots(c) {
+      if (Array.isArray(c.purchases) && c.purchases.length) return c.purchases;
+      const q = Number(c.quantity) || 0;
+      if (!q) return [];
+      return [{ id: 'lot-' + c.id, date: c.dateAdded || '', qty: q, type: Number(c.pricePaid) > 0 ? 'purchased' : 'gift',
+        paid: Number(c.pricePaid) || 0, retail: Number(c.retailPrice) || 0, from: '' }];
+    }
+
+    // Money math. Purchases drive average cost, spend and savings; gifts only add to value.
+    // Sticks on hand are split between purchased and gifted in proportion to the history.
+    function cigarMoney(c) {
+      const lots = cigarLots(c);
+      let pq = 0, pPaid = 0, pRetail = 0, gq = 0, gRetail = 0;
+      lots.forEach(l => {
+        const q = Math.max(0, Number(l.qty) || 0);
+        const retail = Number(l.retail) || Number(c.retailPrice) || 0;
+        if (l.type === 'gift') { gq += q; gRetail += q * retail; }
+        else { pq += q; pPaid += q * (Number(l.paid) || 0); pRetail += q * retail; }
+      });
+      const onHand = Math.max(0, Number(c.quantity) || 0);
+      const total = pq + gq;
+      const giftOnHand = total ? onHand * (gq / total) : 0;
+      const purchasedOnHand = onHand - giftOnHand;
+      const avgPaid = pq ? pPaid / pq : 0;
+      const avgRetailP = pq ? pRetail / pq : (Number(c.retailPrice) || 0);
+      const avgRetailG = gq ? gRetail / gq : (Number(c.retailPrice) || 0);
+      const spent = purchasedOnHand * avgPaid;
+      const retailPurchased = purchasedOnHand * avgRetailP;
+      const giftValue = giftOnHand * avgRetailG;
+      return {
+        avgPaid, spent, retailPurchased, giftValue, retail: retailPurchased + giftValue,
+        savings: retailPurchased - spent, purchasedOnHand, giftOnHand,
+        purchasedQty: pq, giftQty: gq, lifetimeSpent: pPaid, lifetimeSaved: pRetail - pPaid, lots,
+      };
+    }
+
+    // Keep the cigar's headline prices equal to its history averages.
+    function recalcCigarPrices(c) {
+      const lots = cigarLots(c);
+      let pq = 0, pPaid = 0, rq = 0, rSum = 0;
+      lots.forEach(l => {
+        const q = Math.max(0, Number(l.qty) || 0);
+        if (l.type !== 'gift') { pq += q; pPaid += q * (Number(l.paid) || 0); }
+        if (Number(l.retail) > 0) { rq += q; rSum += q * Number(l.retail); }
+      });
+      c.pricePaid = pq ? Math.round((pPaid / pq) * 100) / 100 : 0;
+      if (rq) c.retailPrice = Math.round((rSum / rq) * 100) / 100;
+    }
+
+    function purchaseHistoryHtml(c, m) {
+      const lots = [...m.lots].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const rows = lots.map(l => `
+        <div class="flex items-center justify-between gap-2 py-2 border-b border-loungeBorder/60 last:border-0">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-[#f3efe9]">
+              ${l.type === 'gift' ? '<span class="text-rose-200">🎁 Gift</span>' : '<span class="text-gold-light">🛒 Purchased</span>'}
+              · ${Number(l.qty) || 0} stick${Number(l.qty) === 1 ? '' : 's'}
+              ${l.type === 'gift' ? '' : `@ ${formatMoney(l.paid)}`}
+              ${Number(l.retail) > 0 ? `<span class="font-normal text-[#7c7267]">(retail ${formatMoney(l.retail)})</span>` : ''}
+            </div>
+            <div class="text-[11px] text-[#8f8478]">${escapeHtml(l.date || '—')}${l.from ? ` · ${l.type === 'gift' ? 'from' : 'at'} ${escapeHtml(l.from)}` : ''}</div>
+          </div>
+          <button type="button" onclick="openAddSticksModal('${c.id}', '${l.id}')" class="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-charcoal hover:bg-charcoalLight border border-loungeBorder text-[#e7dfd5]">Edit</button>
+        </div>`).join('');
+      return `
+          <div class="rounded-2xl bg-obsidian border border-loungeBorder p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">Purchase History</div>
+              <button type="button" onclick="openAddSticksModal('${c.id}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold-light">+ Add sticks</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-lg bg-charcoal border border-loungeBorder py-1.5"><div class="text-[10px] uppercase tracking-wider text-[#7c7267]">Avg. cost</div><div class="text-xs font-semibold text-[#faf6f0]">${m.purchasedQty ? formatMoney(m.avgPaid) : '—'}</div></div>
+              <div class="rounded-lg bg-charcoal border border-loungeBorder py-1.5"><div class="text-[10px] uppercase tracking-wider text-[#7c7267]">Spent (all time)</div><div class="text-xs font-semibold text-[#faf6f0]">${formatMoney(m.lifetimeSpent)}</div></div>
+              <div class="rounded-lg bg-charcoal border border-loungeBorder py-1.5"><div class="text-[10px] uppercase tracking-wider text-[#7c7267]">Saved (all time)</div><div class="text-xs font-semibold text-emerald-400">${(m.lifetimeSaved >= 0 ? '+' : '') + formatMoney(m.lifetimeSaved)}</div></div>
+            </div>
+            ${m.giftQty ? `<div class="text-[11px] text-rose-200/90">🎁 ${m.giftQty} gifted stick${m.giftQty === 1 ? '' : 's'}: counted in value, left out of cost and savings.</div>` : ''}
+            <div>${rows || '<div class="text-xs text-[#8f8478] py-2">No purchases recorded yet.</div>'}</div>
+          </div>`;
+    }
+
+    // Add Sticks / Edit purchase modal
+    let addSticksCtx = { cigarId: null, lotId: null, type: 'purchased' };
+
+    function openAddSticksModal(cigarId, lotId = null, presetQty = null) {
+      const c = state.cigars.find(x => x.id === cigarId);
+      if (!c) return;
+      const lots = cigarLots(c);
+      const editing = lotId ? lots.find(l => l.id === lotId) : null;
+      const last = [...lots].sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] || {};
+      const base = editing || { qty: presetQty || 1, type: last.type || 'purchased', paid: last.type === 'gift' ? '' : (last.paid ?? ''), retail: last.retail || c.retailPrice || '', from: last.from || '', date: localToday() };
+      addSticksCtx = { cigarId, lotId: editing ? editing.id : null, type: base.type === 'gift' ? 'gift' : 'purchased', originalQty: editing ? Number(editing.qty) || 0 : 0 };
+      document.getElementById('addSticksTitle').textContent = editing ? 'Edit purchase' : 'Add sticks';
+      document.getElementById('addSticksCigar').textContent = `${c.brand} — ${c.name}`;
+      document.getElementById('stickQty').value = base.qty;
+      document.getElementById('stickPaid').value = base.paid ?? '';
+      document.getElementById('stickRetail').value = base.retail ?? '';
+      document.getElementById('stickFrom').value = base.from || '';
+      document.getElementById('stickDate').value = base.date || localToday();
+      document.getElementById('stickDeleteBtn').classList.toggle('hidden', !editing);
+      document.getElementById('stickSaveBtn').textContent = editing ? 'Save purchase' : 'Add to vault';
+      document.getElementById('stickStockNote').textContent = editing
+        ? 'Changing the quantity here also adjusts your in-stock count by the difference.'
+        : `You have ${Number(c.quantity) || 0} now. This adds to your in-stock count.`;
+      setStickType(addSticksCtx.type);
+      openModal('addSticksModal');
+    }
+
+    function setStickType(type) {
+      addSticksCtx.type = type;
+      const on = 'border-gold/70 bg-gold/15 text-gold-light';
+      const off = 'border-loungeBorder bg-obsidian text-[#b8aea2]';
+      document.getElementById('stickTypePurchased').className = 'px-3 py-2 rounded-xl border text-xs font-semibold ' + (type === 'purchased' ? on : off);
+      document.getElementById('stickTypeGift').className = 'px-3 py-2 rounded-xl border text-xs font-semibold ' + (type === 'gift' ? on : off);
+      document.getElementById('stickPaidWrap').classList.toggle('hidden', type === 'gift');
+      document.getElementById('stickFromLabel').textContent = type === 'gift' ? 'Gifted by' : 'Bought from';
+    }
+
+    function afterLotChange(c, msg) {
+      recalcCigarPrices(c);
+      saveState();
+      closeModal('addSticksModal');
+      renderAll();
+      if (!document.getElementById('viewCigarModal').classList.contains('hidden')) renderViewModal(c.id);
+      showToast(msg, 'success');
+    }
+
+    function saveSticks(e) {
+      e.preventDefault();
+      const c = state.cigars.find(x => x.id === addSticksCtx.cigarId);
+      if (!c) return;
+      const qty = Math.max(1, Math.round(Number(document.getElementById('stickQty').value) || 1));
+      const lot = {
+        id: addSticksCtx.lotId || newLotId(),
+        date: document.getElementById('stickDate').value || localToday(),
+        qty,
+        type: addSticksCtx.type,
+        paid: addSticksCtx.type === 'gift' ? 0 : (Number(document.getElementById('stickPaid').value) || 0),
+        retail: Number(document.getElementById('stickRetail').value) || 0,
+        from: document.getElementById('stickFrom').value.trim(),
+      };
+      const lots = [...cigarLots(c)];
+      if (addSticksCtx.lotId) {
+        const i = lots.findIndex(l => l.id === addSticksCtx.lotId);
+        if (i >= 0) lots[i] = lot;
+        c.quantity = Math.max(0, (Number(c.quantity) || 0) + (qty - addSticksCtx.originalQty));
+        c.purchases = lots;
+        afterLotChange(c, 'Purchase updated.');
+      } else {
+        lots.push(lot);
+        c.purchases = lots;
+        c.quantity = (Number(c.quantity) || 0) + qty;
+        afterLotChange(c, `Added ${qty} ${c.brand} ${c.name}${lot.type === 'gift' ? ' (gift)' : ''}. You now have ${c.quantity}.`);
+      }
+    }
+
+    function deleteStickLot() {
+      const c = state.cigars.find(x => x.id === addSticksCtx.cigarId);
+      if (!c || !addSticksCtx.lotId) return;
+      c.purchases = cigarLots(c).filter(l => l.id !== addSticksCtx.lotId);
+      afterLotChange(c, 'Purchase removed from history. Your in-stock count was not changed.');
+    }
+
     // ---------- Barcode scan (UPC on the cello sticker) ----------
     let pendingUpc = '';
 
@@ -4821,7 +5095,7 @@
           box.innerHTML = `
             <p class="text-xs text-emerald-100">That's <strong>${escapeHtml(match.brand)} — ${escapeHtml(match.name)}</strong>. You have <strong>${match.quantity}</strong>.</p>
             <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="addOneFromScan('${match.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#0b140e] text-xs font-semibold">Add 1 more (→ ${Number(match.quantity) + 1})</button>
+              <button type="button" onclick="addOneFromScan('${match.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#0b140e] text-xs font-semibold">Add 1 more…</button>
               <button type="button" onclick="document.getElementById('aiScanMatch').classList.add('hidden'); runAiAutoFill()" class="px-3 py-1.5 rounded-lg bg-charcoal border border-loungeBorder text-xs text-[#e7dfd5]">Add as a new cigar instead</button>
             </div>`;
           box.classList.remove('hidden');
@@ -4837,13 +5111,8 @@
     }
 
     function addOneFromScan(cigarId) {
-      const c = state.cigars.find(x => x.id === cigarId);
-      if (!c) return;
-      c.quantity = Number(c.quantity || 0) + 1;
-      saveState();
       closeModal('addCigarModal');
-      renderAll();
-      showToast(`Added 1 ${c.brand} ${c.name}. You now have ${c.quantity}.`, 'success');
+      openAddSticksModal(cigarId, null, 1);
     }
 
     function clearAddPhoto() {
@@ -5105,7 +5374,7 @@
         dateAdded: document.getElementById('addDate').value || localToday(),
         rating: Number(document.getElementById('addRating').value) || 4.5,
         retailPrice: Number(document.getElementById('addRetail').value) || 0,
-        pricePaid: Number(document.getElementById('addPaid').value) || 0,
+        pricePaid: addAcquireType === 'gift' ? 0 : (Number(document.getElementById('addPaid').value) || 0),
         imageUrl: webUrl || pendingAddPhotoBase64 || '',
         flavorTags: parseFlavorTags(document.getElementById('addFlavorTags').value),
         tastingNotes: document.getElementById('addNotes').value.trim(),
@@ -5113,6 +5382,10 @@
         upc: pendingUpc || '',
       };
       pendingUpc = '';
+      newCigar.purchases = [{
+        id: newLotId(), date: newCigar.dateAdded, qty: newCigar.quantity, type: addAcquireType,
+        paid: newCigar.pricePaid, retail: newCigar.retailPrice, from: document.getElementById('addFrom').value.trim(),
+      }];
 
       state.cigars.unshift(newCigar);
       if (pendingWishToHumidorId) {

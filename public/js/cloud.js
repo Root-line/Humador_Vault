@@ -23,7 +23,7 @@
       table: 'hv_cigars',
       cols: ['id', 'humidorId', 'brand', 'name', 'manufacturer', 'origin', 'vitola', 'length', 'ringGauge',
         'strength', 'wrapper', 'binder', 'filler', 'quantity', 'retailPrice', 'pricePaid', 'dateAdded',
-        'rating', 'isGrail', 'imageUrl', 'flavorTags', 'tastingNotes', 'upc'],
+        'rating', 'isGrail', 'imageUrl', 'flavorTags', 'tastingNotes', 'upc', 'purchases'],
     },
     smokeSessions: {
       table: 'hv_smoke_sessions',
@@ -56,6 +56,7 @@
       if (c === 'isGrail') v = Boolean(v);
       if (c === 'alertsEnabled') v = v !== false;
       if (c === 'flavorTags') v = Array.isArray(v) ? v : [];
+      if (c === 'purchases') v = Array.isArray(v) ? v : [];
       if (c === 'atmosphereRating' && (v === '' || v === 0)) v = null;
       if ((c === 'history' || c === 'alarms') && !Array.isArray(v)) v = [];
       row[snake(c)] = v;
