@@ -27,7 +27,7 @@
     },
     smokeSessions: {
       table: 'hv_smoke_sessions',
-      cols: ['id', 'cigarId', 'cigarLabel', 'date', 'locationName', 'lat', 'lng', 'rating', 'pairing', 'notes'],
+      cols: ['id', 'cigarId', 'cigarLabel', 'date', 'locationName', 'address', 'lat', 'lng', 'rating', 'pairing', 'notes'],
     },
   };
   const DATE_COLS = new Set(['dateAdded', 'date']);

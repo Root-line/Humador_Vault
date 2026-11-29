@@ -47,6 +47,7 @@ create table if not exists public.hv_smoke_sessions (
   cigar_label text,
   date date,
   location_name text,
+  address text,
   lat double precision, lng double precision,
   rating numeric,
   pairing text,

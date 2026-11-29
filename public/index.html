@@ -574,32 +574,42 @@
 
         <!-- Location & Coordinates -->
         <div class="rounded-2xl bg-[#141210] border border-loungeBorder p-3.5 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <label class="text-xs font-semibold uppercase tracking-wider text-gold">Where did you smoke?</label>
-            <button type="button" onclick="useMyGpsForSmoke()" class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 hover:text-emerald-300">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              <span>Use My Location</span>
-            </button>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-gold">Where did you smoke?</label>
+
+          <button type="button" id="pinMyLocationBtn" onclick="useMyGpsForSmoke()" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-950/50 hover:bg-emerald-900/50 border border-emerald-700/50 text-sm font-semibold text-emerald-300 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span>Pin My Current Location</span>
+          </button>
+
+          <div>
+            <label for="smokeLocationName" class="block text-[11px] font-medium text-[#a79c90] mb-1">Place name *</label>
+            <input id="smokeLocationName" required type="text" maxlength="120" placeholder="e.g., Did It My Way Cigar Lounge, Back Patio" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-            <input id="smokeLocationName" required type="text" placeholder="e.g., Back Patio, Churchill's Lounge, Lakefront..." class="sm:col-span-8 px-3.5 py-2 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
-            <button type="button" id="geocodeBtn" onclick="lookupSmokeLocation()" class="sm:col-span-4 px-3 py-2 rounded-xl bg-charcoalLight hover:bg-[#2c2722] border border-loungeBorder text-xs font-medium text-gold-light transition-colors">
-              Find on Map
-            </button>
+          <div>
+            <label for="smokeAddress" class="block text-[11px] font-medium text-[#a79c90] mb-1">Street address</label>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input id="smokeAddress" type="text" maxlength="200" placeholder="e.g., 15075 W 8 Mile Rd, Detroit, MI" class="sm:col-span-8 px-3.5 py-2 rounded-xl bg-obsidian border border-loungeBorder text-sm text-[#f3efe9] focus:outline-none focus:border-gold" />
+              <button type="button" id="geocodeBtn" onclick="lookupSmokeLocation()" class="sm:col-span-4 px-3 py-2 rounded-xl bg-charcoalLight hover:bg-[#2c2722] border border-loungeBorder text-xs font-medium text-gold-light transition-colors">
+                Find on Map
+              </button>
+            </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] text-[#8f8478] mb-1">Latitude</label>
-              <input id="smokeLat" required type="number" step="0.0001" value="42.4853" class="w-full px-3 py-1.5 rounded-xl bg-obsidian border border-loungeBorder text-xs font-mono text-[#e7dfd5] focus:outline-none focus:border-gold" />
+          <details class="group">
+            <summary class="cursor-pointer text-[11px] text-[#8f8478] hover:text-[#c7bdb2] select-none">Exact coordinates</summary>
+            <div class="grid grid-cols-2 gap-2.5 mt-2">
+              <div>
+                <label class="block text-[11px] text-[#8f8478] mb-1">Latitude</label>
+                <input id="smokeLat" required type="number" step="0.0001" value="42.4853" class="w-full px-3 py-1.5 rounded-xl bg-obsidian border border-loungeBorder text-xs font-mono text-[#e7dfd5] focus:outline-none focus:border-gold" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-[#8f8478] mb-1">Longitude</label>
+                <input id="smokeLng" required type="number" step="0.0001" value="-83.3771" class="w-full px-3 py-1.5 rounded-xl bg-obsidian border border-loungeBorder text-xs font-mono text-[#e7dfd5] focus:outline-none focus:border-gold" />
+              </div>
             </div>
-            <div>
-              <label class="block text-[11px] text-[#8f8478] mb-1">Longitude</label>
-              <input id="smokeLng" required type="number" step="0.0001" value="-83.3771" class="w-full px-3 py-1.5 rounded-xl bg-obsidian border border-loungeBorder text-xs font-mono text-[#e7dfd5] focus:outline-none focus:border-gold" />
-            </div>
-          </div>
-          <p id="smokeGeoStatus" class="text-[11px] text-[#8f8478]">Tip: Type a city/lounge and click "Find on Map", or click directly on the Smoke Map.</p>
+          </details>
+          <p id="smokeGeoStatus" class="text-[11px] text-[#8f8478]">Tip: Pin your current location, or type the address and click "Find on Map".</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2483,7 +2493,7 @@
         smokeMap.on('click', (e) => {
           const lat = Number(e.latlng.lat.toFixed(4));
           const lng = Number(e.latlng.lng.toFixed(4));
-          openLogSmokeModal(null, { lat, lng, locationName: `Pinned Spot (${lat}, ${lng})` });
+          openLogSmokeModal(null, { lat, lng, locationName: '', reverseLookup: true });
         });
 
         renderSmokeJournal();
@@ -2529,7 +2539,7 @@
                 <span class="shrink-0 text-[11px] font-semibold text-gold-light">★ ${Number(s.rating || 0).toFixed(1)}</span>
               </div>
               <div class="flex items-center justify-between gap-2 text-[11px] text-[#9b9084]">
-                <span class="truncate">📍 ${escapeHtml(s.locationName)}</span>
+                <span class="truncate">📍 ${escapeHtml(s.locationName)}${s.address ? ` <span class="text-[#7c7267]">· ${escapeHtml(s.address)}</span>` : ''}</span>
                 <span class="shrink-0">${escapeHtml(s.date)}</span>
               </div>
               ${s.pairing ? `<div class="text-[11px] text-amber-200/80">🥃 Paired with ${escapeHtml(s.pairing)}</div>` : ''}
@@ -2555,7 +2565,8 @@
             <div style="min-width:190px;max-width:240px;">
               <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.12em;color:#d4a359;font-weight:700;">${escapeHtml(s.date)} • ★ ${Number(s.rating || 0).toFixed(1)}</div>
               <div style="font-family:'Playfair Display',Georgia,serif;font-size:14px;font-weight:700;color:#faf6f0;margin-top:2px;">${escapeHtml(s.cigarLabel)}</div>
-              <div style="font-size:11px;color:#c7bdb2;margin-top:4px;">📍 ${escapeHtml(s.locationName)}</div>
+              <div style="font-size:12px;color:#e7dfd5;font-weight:600;margin-top:4px;">📍 ${escapeHtml(s.locationName)}</div>
+              ${s.address ? `<div style="font-size:11px;color:#9b9084;margin-top:1px;padding-left:17px;">${escapeHtml(s.address)}</div>` : ''}
               ${s.pairing ? `<div style="font-size:11px;color:#e8c17d;margin-top:3px;">🥃 ${escapeHtml(s.pairing)}</div>` : ''}
               ${s.notes ? `<div style="font-size:11px;color:#9b9084;margin-top:6px;line-height:1.4;">${escapeHtml(s.notes)}</div>` : ''}
             </div>
@@ -2605,14 +2616,19 @@
         document.getElementById('smokeLat').value = presetCoords.lat;
         document.getElementById('smokeLng').value = presetCoords.lng;
         document.getElementById('smokeLocationName').value = presetCoords.locationName || '';
+        document.getElementById('smokeAddress').value = presetCoords.address || '';
       } else {
         document.getElementById('smokeLocationName').value = '';
+        document.getElementById('smokeAddress').value = '';
         document.getElementById('smokeLat').value = '42.4853';
         document.getElementById('smokeLng').value = '-83.3771';
       }
 
-      document.getElementById('smokeGeoStatus').textContent = 'Tip: Type a city/lounge and click "Find on Map", or click directly on the Smoke Map.';
+      document.getElementById('smokeGeoStatus').textContent = 'Tip: Pin your current location, or type the address and click "Find on Map".';
       openModal('logSmokeModal');
+      if (presetCoords && presetCoords.reverseLookup) {
+        fillPlaceFromCoords(presetCoords.lat, presetCoords.lng);
+      }
     }
 
     // Geocode a lounge name, address or city. Tries several free, keyless
@@ -2630,17 +2646,29 @@
         if (!f) return null;
         const pr = f.properties || {};
         const street = [pr.housenumber, pr.street].filter(Boolean).join(' ');
+        const isPlace = pr.name && pr.name !== street && pr.osm_key !== 'place' && pr.osm_key !== 'highway';
         return {
           lat: f.geometry.coordinates[1],
           lng: f.geometry.coordinates[0],
           label: [pr.name, street, pr.city, pr.state].filter(Boolean).join(', '),
+          name: isPlace ? pr.name : '',
+          address: [street, pr.city || pr.district, pr.state].filter(Boolean).join(', '),
         };
       };
       const tryNominatim = async (q) => {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`);
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&countrycodes=us&q=${encodeURIComponent(q)}`);
         if (!res.ok) return null;
         const hit = (await res.json())[0];
-        return hit ? { lat: Number(hit.lat), lng: Number(hit.lon), label: hit.display_name } : null;
+        if (!hit) return null;
+        const a = hit.address || {};
+        const street = [a.house_number, a.road].filter(Boolean).join(' ');
+        return {
+          lat: Number(hit.lat),
+          lng: Number(hit.lon),
+          label: hit.display_name,
+          name: hit.name && hit.name !== a.road ? hit.name : '',
+          address: [street, a.city || a.town || a.village || a.suburb, a.state].filter(Boolean).join(', '),
+        };
       };
 
       // Simplified variants: drop suite/unit numbers, drop ZIP, drop a leading business name.
@@ -2664,45 +2692,80 @@
     }
 
     async function lookupSmokeLocation() {
-      const query = document.getElementById('smokeLocationName').value.trim();
+      const nameEl = document.getElementById('smokeLocationName');
+      const addrEl = document.getElementById('smokeAddress');
+      const name = nameEl.value.trim();
+      const address = addrEl.value.trim();
       const statusEl = document.getElementById('smokeGeoStatus');
-      if (!query) {
-        statusEl.textContent = 'Enter a lounge, address, or city first.';
+      if (!name && !address) {
+        statusEl.textContent = 'Enter the street address (or the place name) first.';
         return;
       }
       statusEl.textContent = 'Looking up coordinates...';
-      const hit = await geocodeSmokeQuery(query);
+      // Address is the most reliable; fall back to "name, address", then the name alone.
+      const queries = [address, name && address ? `${name}, ${address}` : '', name].filter(Boolean);
+      let hit = null;
+      for (const q of queries) {
+        hit = await geocodeSmokeQuery(q);
+        if (hit) break;
+      }
       if (hit) {
         document.getElementById('smokeLat').value = Number(hit.lat).toFixed(4);
         document.getElementById('smokeLng').value = Number(hit.lng).toFixed(4);
+        if (!address && hit.address) addrEl.value = hit.address;
+        if (!name && hit.name) nameEl.value = hit.name;
         statusEl.textContent = `Pinned: ${String(hit.label).slice(0, 80)}`;
         showToast('Location found!', 'success');
       } else {
-        statusEl.textContent = 'Couldn\'t find that—try the street address (e.g. "123 Main St, Detroit, MI"), tap "Use my GPS", or click the spot on the Smoke Map.';
+        statusEl.textContent = 'Couldn\'t find that—check the street address (e.g. "123 Main St, Detroit, MI"), use "Pin My Current Location", or click the spot on the Smoke Map.';
       }
+    }
+
+    // Reverse-geocode coordinates into a street address (and a place name when
+    // the spot is a known business). Fills only fields the user left blank.
+    async function fillPlaceFromCoords(lat, lng) {
+      const statusEl = document.getElementById('smokeGeoStatus');
+      const nameEl = document.getElementById('smokeLocationName');
+      const addrEl = document.getElementById('smokeAddress');
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&lat=${lat}&lon=${lng}`);
+        if (!res.ok) throw new Error('lookup failed');
+        const d = await res.json();
+        const a = d.address || {};
+        const street = [a.house_number, a.road].filter(Boolean).join(' ');
+        const city = a.city || a.town || a.village || a.hamlet || a.suburb || '';
+        const addr = [street, city, a.state].filter(Boolean).join(', ');
+        if (addr && !addrEl.value.trim()) addrEl.value = addr;
+        if (d.name && !nameEl.value.trim()) nameEl.value = d.name;
+        statusEl.textContent = nameEl.value.trim()
+          ? 'Location pinned. Check the place name and address, then save.'
+          : 'Location pinned. Add the place name (e.g., the lounge), then save.';
+      } catch (err) {
+        statusEl.textContent = 'Location pinned. Add the place name and address, then save.';
+      }
+      if (!nameEl.value.trim()) nameEl.focus();
     }
 
     function useMyGpsForSmoke() {
       const statusEl = document.getElementById('smokeGeoStatus');
       if (!navigator.geolocation) {
-        statusEl.textContent = 'Geolocation is not supported in this browser.';
+        statusEl.textContent = 'Location isn\'t available in this browser—type the address instead.';
         return;
       }
-      statusEl.textContent = 'Fetching your GPS coordinates...';
+      statusEl.textContent = 'Finding where you are...';
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          document.getElementById('smokeLat').value = pos.coords.latitude.toFixed(4);
-          document.getElementById('smokeLng').value = pos.coords.longitude.toFixed(4);
-          if (!document.getElementById('smokeLocationName').value.trim()) {
-            document.getElementById('smokeLocationName').value = 'Current Smoke Spot';
-          }
-          statusEl.textContent = 'GPS coordinates locked in!';
-          showToast('Current location captured', 'success');
+          const lat = pos.coords.latitude.toFixed(4);
+          const lng = pos.coords.longitude.toFixed(4);
+          document.getElementById('smokeLat').value = lat;
+          document.getElementById('smokeLng').value = lng;
+          showToast('Current location pinned', 'success');
+          fillPlaceFromCoords(lat, lng);
         },
         () => {
-          statusEl.textContent = 'Location permission denied—type a spot or click the map.';
+          statusEl.textContent = 'Location permission was blocked—allow location for this site in your browser, or type the address.';
         },
-        { timeout: 6000 }
+        { enableHighAccuracy: true, timeout: 10000 }
       );
     }
 
@@ -2726,6 +2789,7 @@
         cigarLabel,
         date: document.getElementById('smokeDate').value || localToday(),
         locationName: document.getElementById('smokeLocationName').value.trim() || 'Smoke Spot',
+        address: document.getElementById('smokeAddress').value.trim(),
         lat: Number(document.getElementById('smokeLat').value) || 42.4853,
         lng: Number(document.getElementById('smokeLng').value) || -83.3771,
         rating: Number(document.getElementById('smokeRating').value) || 4.5,
