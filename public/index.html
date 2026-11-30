@@ -237,8 +237,8 @@
         </button>
 
         <button onclick="openAddCigarModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] hover:from-gold-light hover:to-gold text-[#14110e] font-semibold text-sm shadow-lg shadow-gold/15 transition-all active:scale-[0.98]">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-          <span>Add Cigar</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z"/></svg>
+          <span>Look Up a Cigar</span>
           <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-black/20 text-[#14110e]">AI</span>
         </button>
 
@@ -678,8 +678,8 @@
     <div class="relative w-full max-w-2xl rounded-3xl bg-charcoal border border-loungeBorder shadow-2xl overflow-hidden my-auto">
       <div class="px-6 py-4 border-b border-loungeBorder flex items-center justify-between bg-[#141210]">
         <div>
-          <h3 class="font-serif text-xl font-bold text-[#faf6f0]">Add Cigar to Vault</h3>
-          <p class="text-xs text-[#9b9084] mt-0.5">Drop a band photo or type a name to let AI (Gemini or OpenAI) auto-fill specs</p>
+          <h3 class="font-serif text-xl font-bold text-[#faf6f0]">Look Up a Cigar</h3>
+          <p class="text-xs text-[#9b9084] mt-0.5">Type, say, snap the band or scan the barcode. Then add it to your humidor, your wish list, or log a smoke.</p>
         </div>
         <button onclick="closeModal('addCigarModal')" class="p-2 rounded-xl hover:bg-charcoalLight text-[#9b9084] hover:text-white transition-colors">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -876,18 +876,26 @@
             <textarea id="addNotes" rows="2" placeholder="Cedar, espresso, dark chocolate, subtle white pepper..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm focus:outline-none focus:border-gold"></textarea>
           </div>
 
-          <div class="flex items-center justify-between pt-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
               <input id="addGrail" type="checkbox" class="w-4 h-4 rounded accent-[#d4a359]" />
               <span class="text-sm font-medium text-gold-light">Mark as Grail Cigar</span>
             </label>
+            <span id="lookupAcquireNote" class="text-[11px] text-[#9b9084]"></span>
+          </div>
 
-            <div class="flex items-center gap-2.5">
-              <button type="button" onclick="closeModal('addCigarModal')" class="px-4 py-2.5 rounded-xl bg-obsidian border border-loungeBorder text-sm font-medium text-[#b8aea2] hover:text-white">Cancel</button>
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] hover:from-gold-light hover:to-gold text-[#14110e] font-semibold text-sm shadow-lg shadow-gold/15">
-                Save to Humidor
-              </button>
+          <div class="rounded-2xl bg-obsidian border border-loungeBorder p-3 space-y-2.5">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#c7bdb2]">What do you want to do with it?</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setAddAcquire('purchased')" id="lookupTypePurchased" class="px-3 py-2 rounded-xl border text-xs font-semibold">🛒 Purchased</button>
+              <button type="button" onclick="setAddAcquire('gift')" id="lookupTypeGift" class="px-3 py-2 rounded-xl border text-xs font-semibold">🎁 Gifted</button>
             </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="submit" class="px-4 py-3 rounded-xl bg-gradient-to-r from-gold to-[#b8863d] hover:from-gold-light hover:to-gold text-[#14110e] font-semibold text-sm shadow-lg shadow-gold/15">📦 Add to Humidor</button>
+              <button type="button" onclick="lookupToWishlist()" class="px-4 py-3 rounded-xl bg-rose-400/15 hover:bg-rose-400/25 border border-rose-300/40 text-rose-100 font-semibold text-sm">♡ Add to Wish List</button>
+              <button type="button" onclick="lookupToLogSmoke()" class="px-4 py-3 rounded-xl bg-charcoal hover:bg-charcoalLight border border-gold/40 text-gold-light font-semibold text-sm">🔥 Log a Smoke</button>
+            </div>
+            <button type="button" onclick="closeModal('addCigarModal')" class="w-full px-4 py-2 rounded-xl text-xs text-[#8f8478] hover:text-white">Cancel</button>
           </div>
         </form>
       </div>
@@ -4881,6 +4889,11 @@
       document.getElementById('addTypePurchased').className = 'px-2 py-2.5 rounded-xl border text-xs font-semibold ' + (type === 'purchased' ? on : off);
       document.getElementById('addTypeGift').className = 'px-2 py-2.5 rounded-xl border text-xs font-semibold ' + (type === 'gift' ? on : off);
       document.getElementById('addPaidWrap').classList.toggle('hidden', type === 'gift');
+      const lp = document.getElementById('lookupTypePurchased'), lg = document.getElementById('lookupTypeGift');
+      if (lp && lg) {
+        lp.className = 'px-3 py-2 rounded-xl border text-xs font-semibold ' + (type === 'purchased' ? on : off);
+        lg.className = 'px-3 py-2 rounded-xl border text-xs font-semibold ' + (type === 'gift' ? on : off);
+      }
       document.getElementById('addFromLabel').textContent = type === 'gift' ? 'Gifted by' : 'Bought from';
       document.getElementById('addFrom').placeholder = type === 'gift' ? 'Who gave them to you? (optional)' : 'Shop or lounge (optional)';
     }
@@ -5351,6 +5364,64 @@
         else badge.textContent = 'Ready';
       };
       voiceRecognizer.start();
+    }
+
+    // ---------- Look Up a Cigar: send the result to Wish List or Log a Smoke ----------
+    function lookupBrandName() {
+      const brand = document.getElementById('addBrand').value.trim();
+      const name = document.getElementById('addName').value.trim();
+      if (!brand && !name) {
+        showToast('Look up a cigar first, or type its brand and name.', 'warn');
+        document.getElementById('aiQueryInput')?.focus();
+        return null;
+      }
+      return { brand, name };
+    }
+
+    function lookupSpecs() {
+      const v = id => document.getElementById(id).value.trim();
+      const num = id => Number(document.getElementById(id).value) || null;
+      return {
+        brand: v('addBrand'), name: v('addName'), manufacturer: v('addManufacturer'), origin: v('addOrigin'),
+        vitola: v('addVitola'), length: num('addLength'), ringGauge: num('addRingGauge'),
+        strength: document.getElementById('addStrength').value, wrapper: v('addWrapper'), binder: v('addBinder'), filler: v('addFiller'),
+        estimatedRetailPrice: num('addRetail'), flavorTags: parseFlavorTags(v('addFlavorTags')), tastingNotes: v('addNotes'),
+      };
+    }
+
+    function lookupToWishlist() {
+      const bn = lookupBrandName();
+      if (!bn) return;
+      const specs = lookupSpecs();
+      if (addToWishlist({ brand: bn.brand, name: bn.name, vitola: specs.vitola, specs, notes: '' })) {
+        saveState();
+        renderWishlistBadge();
+        closeModal('addCigarModal');
+      }
+    }
+
+    function lookupToLogSmoke() {
+      const bn = lookupBrandName();
+      if (!bn) return;
+      const key = wishKey(bn.brand, bn.name);
+      const owned = state.cigars.find(c => wishKey(c.brand, c.name) === key && Number(c.quantity) > 0);
+      const flavors = parseFlavorTags(document.getElementById('addFlavorTags').value);
+      closeModal('addCigarModal');
+      if (owned) {
+        openLogSmokeModal(owned.id);
+      } else {
+        openLogSmokeModal();
+        document.getElementById('smokeCigarSelect').value = 'CUSTOM';
+        document.getElementById('smokeOutsideBrand').value = bn.brand;
+        document.getElementById('smokeOutsideName').value = bn.name;
+        selectedSmokeSource = addAcquireType === 'gift' ? 'gifted' : 'purchased';
+        document.getElementById('smokeSourceFrom').value = document.getElementById('addFrom').value.trim();
+        updateSmokeSourceFields();
+      }
+      if (flavors.length) {
+        selectedSmokeFlavors = flavors.map(normFlavor);
+        renderSmokeFlavorChips();
+      }
     }
 
     function submitNewCigar(e) {
